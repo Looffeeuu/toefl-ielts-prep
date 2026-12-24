@@ -729,3 +729,22 @@ html.study-full :is(#pane-study,#pane-quiz){padding-left:env(safe-area-inset-lef
 .xm,.ix{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .sf-bar{padding-top:max(8px,env(safe-area-inset-top))}
 .toast{bottom:calc(20px + env(safe-area-inset-bottom))}
+
+/* ---------- 手机页面顶部：第一行标题、考试切换、外观，第二行所有模块等分排开 ---------- */
+@media (max-width:620px),(pointer:coarse) and (max-height:500px){
+  .wrap{padding-top:calc(8px + env(safe-area-inset-top))}
+  .top{gap:6px 10px;padding-bottom:6px;margin-bottom:12px}
+  .brand{flex:1;min-width:0;gap:8px;margin-right:0}
+  .brand .mark{width:30px;height:30px;border-radius:7px;font-size:18px;flex:none}
+  .brand > div:last-child{min-width:0}
+  .brand b{font-size:min(calc(15px*var(--fs)),4.1vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand small,.brand-long,.theme-btn span{display:none}
+  .exam-switch{flex:none;padding:2px}
+  .exam-switch a{padding:5px 12px}
+  .theme-btn{flex:none;width:38px;height:38px;padding:0;justify-content:center}
+  .modules{flex:1 0 100%;flex-wrap:nowrap;gap:0;overflow-x:auto;scrollbar-width:none}
+  .modules::-webkit-scrollbar{display:none}
+  .mod{flex:1 0 auto;justify-content:center;min-height:40px;padding:0 2px;border:0;border-radius:8px;white-space:nowrap;font-size:min(calc(14px*var(--fs)),3.9vw)}  /* 小屏选大字号时也能一行放下 */
+  .notices{margin:0 0 12px}
+}
+@media (max-width:350px){.brand b{display:none}}

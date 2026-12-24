@@ -19,7 +19,7 @@
   // 在样式生效前套用保存的外观和字号，避免打开时先闪一下默认样式
   try{ var s = JSON.parse(localStorage.getItem("toefl.settings.v1")) || {}, t = s.theme; if(s.fontSize === "s" || s.fontSize === "l") document.documentElement.dataset.fs = s.fontSize; if(t === "light" || t === "dark") document.documentElement.dataset.theme = t; }catch(e){}
 </script>
-<link rel="stylesheet" href="assets/style.css?v=a67044f901">
+<link rel="stylesheet" href="assets/style.css?v=54f67dd3a1">
 </head>
 <body>
 <div class="boot" id="boot" role="status">
@@ -44,7 +44,7 @@
   <header class="top">
     <a class="brand" href="#vocab">
       <div class="mark">T</div>
-      <div><b>托福雅思备考工作台</b><small id="brandSub">TOEFL · IELTS · prep desk</small></div>
+      <div><b>托福雅思备考<span class="brand-long">工作台</span></b><small id="brandSub">TOEFL · IELTS · prep desk</small></div>
     </a>
     <div class="exam-switch" role="group" aria-label="选择考试">
       <a data-exam="toefl" href="#toefl/vocab">托福</a><a data-exam="ielts" href="#ielts/vocab">雅思</a>
@@ -261,7 +261,7 @@
 <script src="js/lex-core.js?v=035ffe98b9"></script>
 <script src="js/vocab.js?v=221732c2c6"></script>
 <script src="js/offline.js?v=51575633b3"></script>
-<script src="js/beta.js?v=4ca2389875"></script>
+<script src="js/beta.js?v=9ed8c11adb"></script>
 <script>
 // 页面打开后再加载：词条详情，以及其他模块（按顺序执行）
 App.files = {

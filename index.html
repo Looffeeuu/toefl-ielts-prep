@@ -7,7 +7,7 @@
 <meta name="description" content="托福新版（2026）与雅思备考：雅思词库、导入自定义词表、间隔重复背词汇、听后复述与模拟面试口语练习、三种新题型阅读与自适应模拟、四种听力题型、写作练习。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <meta name="color-scheme" content="light dark">
 <script>
   // 在样式生效前套用保存的外观和字号，避免打开时先闪一下默认样式
@@ -20,7 +20,7 @@
   <div class="boot-card">
     <div class="mark">T</div>
     <b>托福雅思备考工作台</b>
-    <p id="bootMsg">正在加载词库和题库（约 0.8 MB）…</p>
+    <p id="bootMsg">正在加载词库…</p>
     <p class="note" id="bootSlow" hidden>加载得比平常慢。本站放在 GitHub Pages 上，国内部分网络访问较慢，可以再等一会儿、刷新，或者换个网络（比如手机热点）试试。</p>
   </div>
 </div>
@@ -86,6 +86,9 @@
       </div>
     </div>
   </main>
+
+  <!-- 其他模块还在加载时显示 -->
+  <main id="view-loading" class="note" role="status" hidden></main>
 
   <!-- ===================== 词汇 ===================== -->
   <main id="view-vocab" class="grid" hidden>
@@ -241,193 +244,48 @@
 
 <div class="overlay" id="overlay" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
-<script src="js/words.js?v=20261027"></script>
-<script src="js/words-ext.js?v=20261027"></script>
-<script src="js/words-rich.js?v=20261027"></script>
-<script src="js/words-rich-2.js?v=20261027"></script>
-<script src="js/words-rich-3.js?v=20261027"></script>
-<script src="js/words-rich-4.js?v=20261027"></script>
-<script src="js/words-rich-5.js?v=20261027"></script>
-<script src="js/words-rich-6.js?v=20261027"></script>
-<script src="js/words-rich-7.js?v=20261027"></script>
-<script src="js/words-rich-8.js?v=20261027"></script>
-<script src="js/words-rich-9.js?v=20261027"></script>
-<script src="js/words-rich-10.js?v=20261027"></script>
-<script src="js/words-pos-1.js?v=20261027"></script>
-<script src="js/words-pos-2.js?v=20261027"></script>
-<script src="js/words-ielts.js?v=20261027"></script>
-<script src="js/core.js?v=20261224"></script>
+<!-- 先加载：框架、合并好的词库基础数据和背单词。词库源文件清单在 tools/lexicon/sources.html -->
+<script src="js/core.js?v=20261224c"></script>
 <script src="js/wordlist-io.js?v=20261027"></script>
-<script src="js/words-ex-1.js?v=20261106"></script>
-<script src="js/words-ex-2.js?v=20261106"></script>
-<script src="js/words-ex-3.js?v=20261106"></script>
-<script src="js/words-ex-4.js?v=20261106"></script>
-<script src="js/words-ex-5.js?v=20261106"></script>
-<script src="js/words-ex-6.js?v=20261106"></script>
-<script src="js/words-ex-7.js?v=20261106"></script>
-<script src="js/words-ex-8.js?v=20261106"></script>
-<script src="js/words-ex-9.js?v=20261106"></script>
-<script src="js/words-ex-10.js?v=20261106"></script>
-<script src="js/words-ex-11.js?v=20261106"></script>
-<script src="js/words-ex-12.js?v=20261106"></script>
-<script src="js/words-memo-1.js?v=20261107"></script>
-<script src="js/words-memo-2.js?v=20261107"></script>
-<script src="js/words-memo-3.js?v=20261107"></script>
-<script src="js/words-memo-4.js?v=20261107"></script>
-<script src="js/words-memo-5.js?v=20261107"></script>
-<script src="js/words-memo-6.js?v=20261107"></script>
-<script src="js/words-memo-7.js?v=20261107"></script>
-<script src="js/words-memo-8.js?v=20261107"></script>
-<script src="js/words-memo-9.js?v=20261107"></script>
-<script src="js/words-memo-10.js?v=20261107"></script>
-<script src="js/irregular-verbs.js?v=20261110"></script>
-<script src="js/words-phrase-1.js?v=20261114"></script>
-<script src="js/words-phrase-2.js?v=20261114"></script>
-<script src="js/words-phrase-3.js?v=20261114"></script>
-<script src="js/words-phrase-4.js?v=20261114"></script>
-<script src="js/words-phrase-5.js?v=20261114"></script>
-<script src="js/words-phrase-6.js?v=20261114"></script>
-<script src="js/words-phrase-7.js?v=20261114"></script>
-<script src="js/words-phrase-8.js?v=20261114"></script>
-<script src="js/words-phrase-9.js?v=20261114"></script>
-<script src="js/words-phrase-10.js?v=20261114"></script>
-<script src="js/words-phrase-11.js?v=20261114"></script>
-<script src="js/words-phrase-12.js?v=20261114"></script>
-<script src="js/words-phrase-13.js?v=20261114"></script>
-<script src="js/words-phrase-14.js?v=20261114"></script>
-<script src="js/words-phrase-15.js?v=20261114"></script>
-<script src="js/words-phrase-16.js?v=20261114"></script>
-<script src="js/words-sense-1.js?v=20261111"></script>
-<script src="js/words-sense-2.js?v=20261112"></script>
-<script src="js/words-sense-3.js?v=20261112"></script>
-<script src="js/words-sense-4.js?v=20261112"></script>
-<script src="js/words-sense-5.js?v=20261112"></script>
-<script src="js/words-sense-6.js?v=20261112"></script>
-<script src="js/words-sense-7.js?v=20261112"></script>
-<script src="js/words-sense-8.js?v=20261112"></script>
-<script src="js/words-sense-9.js?v=20261112"></script>
 <script src="js/word-parts.js?v=20261107"></script>
-<script src="js/definition-reviews.js?v=20261116"></script>
-<script src="js/pronunciation-reviews.js?v=20261116"></script>
-<script src="js/lexicon-review-001.js?v=20261116"></script>
-<script src="js/lexicon-review-002.js?v=20261116"></script>
-<script src="js/lexicon-review-003.js?v=20261116"></script>
-<script src="js/lexicon-review-004.js?v=20261116"></script>
-<script src="js/lexicon-review-005.js?v=20261116"></script>
-<script src="js/lexicon-review-006.js?v=20261116"></script>
-<script src="js/lexicon-review-007.js?v=20261116"></script>
-<script src="js/lexicon-review-008.js?v=20261116"></script>
-<script src="js/lexicon-review-009.js?v=20261116"></script>
-<script src="js/lexicon-review-010.js?v=20261116"></script>
-<script src="js/lexicon-review-011.js?v=20261116"></script>
-<script src="js/lexicon-review-012.js?v=20261116"></script>
-<script src="js/lexicon-review-013.js?v=20261116"></script>
-<script src="js/lexicon-review-014.js?v=20261117"></script>
-<script src="js/lexicon-review-015.js?v=20261117"></script>
-<script src="js/lexicon-review-016.js?v=20261117"></script>
-<script src="js/lexicon-review-017.js?v=20261117"></script>
-<script src="js/lexicon-review-018.js?v=20261117"></script>
-<script src="js/lexicon-review-019.js?v=20261117"></script>
-<script src="js/lexicon-review-020.js?v=20261117"></script>
-<script src="js/lexicon-review-021.js?v=20261117"></script>
-<script src="js/lexicon-review-022.js?v=20261117"></script>
-<script src="js/lexicon-review-023.js?v=20261117"></script>
-<script src="js/lexicon-review-024.js?v=20261117"></script>
-<script src="js/lexicon-review-025.js?v=20261117"></script>
-<script src="js/lexicon-review-026.js?v=20261117"></script>
-<script src="js/lexicon-review-027.js?v=20261117"></script>
-<script src="js/lexicon-review-028.js?v=20261117"></script>
-<script src="js/lexicon-review-029.js?v=20261118"></script>
-<script src="js/lexicon-review-030.js?v=20261122"></script>
-<script src="js/lexicon-review-031.js?v=20261122"></script>
-<script src="js/lexicon-review-032.js?v=20261122"></script>
-<script src="js/lexicon-review-033.js?v=20261122"></script>
-<script src="js/lexicon-review-034.js?v=20261125"></script>
-<script src="js/lexicon-review-035.js?v=20261125"></script>
-<script src="js/lexicon-review-036.js?v=20261125"></script>
-<script src="js/lexicon-review-037.js?v=20261125"></script>
-<script src="js/lexicon-review-038.js?v=20261125"></script>
-<script src="js/lexicon-review-039.js?v=20261125"></script>
-<script src="js/lexicon-review-040.js?v=20261125"></script>
-<script src="js/lexicon-review-041.js?v=20261125"></script>
-<script src="js/lexicon-review-042.js?v=20261125"></script>
-<script src="js/lexicon-review-043.js?v=20261125"></script>
-<script src="js/lexicon-review-044.js?v=20261125"></script>
-<script src="js/lexicon-review-045.js?v=20261125"></script>
-<script src="js/lexicon-review-046.js?v=20261125"></script>
-<script src="js/lexicon-review-047.js?v=20261125"></script>
-<script src="js/lexicon-review-048.js?v=20261125"></script>
-<script src="js/lexicon-review-049.js?v=20261125"></script>
-<script src="js/lexicon-review-050.js?v=20261125"></script>
-<script src="js/lexicon-review-051.js?v=20261125"></script>
-<script src="js/lexicon-review-052.js?v=20261125"></script>
-<script src="js/lexicon-review-053.js?v=20261125"></script>
-<script src="js/lexicon-review-054.js?v=20261125"></script>
-<script src="js/lexicon-review-055.js?v=20261125"></script>
-<script src="js/lexicon-review-056.js?v=20261125"></script>
-<script src="js/lexicon-review-057.js?v=20261125"></script>
-<script src="js/lexicon-review-058.js?v=20261125"></script>
-<script src="js/lexicon-review-059.js?v=20261125"></script>
-<script src="js/lexicon-review-060.js?v=20261125"></script>
-<script src="js/lexicon-review-061.js?v=20261125"></script>
-<script src="js/lexicon-review-062.js?v=20261125"></script>
-<script src="js/lexicon-review-063.js?v=20261125"></script>
-<script src="js/lexicon-review-064.js?v=20261125"></script>
-<script src="js/lexicon-review-065.js?v=20261125"></script>
-<script src="js/lexicon-review-066.js?v=20261125"></script>
-<script src="js/lexicon-review-067.js?v=20261125"></script>
-<script src="js/lexicon-review-068.js?v=20261125"></script>
-<script src="js/lexicon-review-069.js?v=20261125"></script>
-<script src="js/lexicon-review-070.js?v=20261125"></script>
-<script src="js/lexicon-review-071.js?v=20261125"></script>
-<script src="js/lexicon-review-072.js?v=20261126"></script>
-<script src="js/lexicon-review-073.js?v=20261126"></script>
-<script src="js/lexicon-review-074.js?v=20261126"></script>
-<script src="js/lexicon-review-075.js?v=20261126"></script>
-<script src="js/lexicon-review-076.js?v=20261126"></script>
-<script src="js/lexicon-review-077.js?v=20261126"></script>
-<script src="js/lexicon-review-078.js?v=20261126"></script>
-<script src="js/lexicon-review-079.js?v=20261126"></script>
-<script src="js/lexicon-review-080.js?v=20261126"></script>
-<script src="js/lexicon-review-081.js?v=20261126"></script>
-<script src="js/lexicon-review-082.js?v=20261126"></script>
-<script src="js/lexicon-review-083.js?v=20261126"></script>
-<script src="js/lexicon-review-084.js?v=20261126"></script>
-<script src="js/lexicon-review-085.js?v=20261126"></script>
-<script src="js/lexicon-review-086.js?v=20261126"></script>
-<script src="js/lexicon-review-087.js?v=20261126"></script>
-<script src="js/lexicon-review-088.js?v=20261127"></script>
-<script src="js/lexicon-review-089.js?v=20261127"></script>
-<script src="js/lexicon-review-090.js?v=20261127"></script>
-<script src="js/lexicon-review-091.js?v=20261128"></script>
 <script src="js/pronunciation.js?v=20261117-b016"></script>
-<script src="js/vocab.js?v=20261224b"></script>
-<script src="js/recorder.js?v=20261028"></script>
-<script src="js/tts.js?v=20261029"></script>
-<script src="js/ielts-qs.js?v=20261101"></script>
-<script src="js/speaking-data.js?v=20261027"></script>
-<script src="js/speaking.js?v=20261224"></script>
-<script src="js/ielts-speaking-data.js?v=20261028"></script>
-<script src="js/ielts-speaking.js?v=20261224"></script>
-<script src="js/ielts-reading-data.js?v=20261029"></script>
-<script src="js/ielts-reading.js?v=20261224"></script>
-<script src="js/ielts-listening-data.js?v=20261029"></script>
-<script src="js/ielts-listening.js?v=20261104"></script>
-<script src="js/ielts-writing-data.js?v=20261030d"></script>
-<script src="js/ielts-writing.js?v=20261104"></script>
-<script src="js/ielts-exam.js?v=20261105"></script>
-<script src="js/cambridge.js?v=20261224"></script>
-<script src="js/reading-data.js?v=20261027"></script>
-<script src="js/reading.js?v=20261224"></script>
-<script src="js/listening-data.js?v=20261027"></script>
-<script src="js/listening.js?v=20261224"></script>
-<script src="js/writing-data.js?v=20261027"></script>
-<script src="js/sentence-gen.js?v=20261109"></script>
-<script src="js/writing.js?v=20261224"></script>
-<script src="js/toefl-exam.js?v=20261224"></script>
-<script src="js/guide.js?v=20261030"></script>
-<script src="js/settings.js?v=20261224"></script>
-<script src="js/beta.js?v=20261224b"></script>
-<script>App.start();</script>
+<script src="js/lexicon.js?v=20261224c"></script>
+<script src="js/lex-core.js?v=035ffe98b9"></script>
+<script src="js/vocab.js?v=20261224c"></script>
+<script src="js/beta.js?v=20261224c"></script>
+<script>
+// 页面打开后再加载：词条详情，以及其他模块（按顺序执行）
+App.files = {
+  detail:"js/lex-detail.js?v=c375af4581",
+  modules:[
+    "js/recorder.js?v=20261028",
+    "js/tts.js?v=20261029",
+    "js/ielts-qs.js?v=20261101",
+    "js/speaking-data.js?v=20261027",
+    "js/speaking.js?v=20261224",
+    "js/ielts-speaking-data.js?v=20261028",
+    "js/ielts-speaking.js?v=20261224",
+    "js/ielts-reading-data.js?v=20261029",
+    "js/ielts-reading.js?v=20261224",
+    "js/ielts-listening-data.js?v=20261029",
+    "js/ielts-listening.js?v=20261104",
+    "js/ielts-writing-data.js?v=20261030d",
+    "js/ielts-writing.js?v=20261104",
+    "js/ielts-exam.js?v=20261105",
+    "js/cambridge.js?v=20261224",
+    "js/reading-data.js?v=20261027",
+    "js/reading.js?v=20261224",
+    "js/listening-data.js?v=20261027",
+    "js/listening.js?v=20261224",
+    "js/writing-data.js?v=20261027",
+    "js/sentence-gen.js?v=20261109",
+    "js/writing.js?v=20261224",
+    "js/toefl-exam.js?v=20261224",
+    "js/guide.js?v=20261030",
+    "js/settings.js?v=20261224c"
+  ]
+};
+App.start();
+</script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 const { $, esc } = App;
 
 // 发布新版本时改这里；反馈时会附上版本号，方便对照是哪一版的问题
-App.VERSION = "2026.12.24b";
+App.VERSION = "2026.12.24c";
 // 内测反馈链接（问卷、邮箱 mailto: 等）。留空时只提供「复制问题信息」，由测试者粘贴到微信发给邀请人
 App.FEEDBACK_URL = "";
 
@@ -83,7 +83,7 @@ function renderNotices(){
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-nclose],[data-nexport],[data-nsnooze],[data-copyenv]"); if(!t) return;
   if(t.dataset.nclose){ sessionClosed.add(t.dataset.nclose); renderNotices() }
-  else if(t.dataset.nexport!==undefined){ App.exportData(); renderNotices() }
+  else if(t.dataset.nexport!==undefined)App.loadModules().then(() => { App.exportData(); renderNotices() }, () => App.toast("导出功能没有加载成功，请检查网络后刷新页面。"))
   else if(t.dataset.nsnooze!==undefined){ App.settings.backupSnooze = Date.now() + BACKUP_DAYS*DAY; App.saveSettings(); renderNotices() }
   else if(t.dataset.copyenv!==undefined){ App.copy(App.envInfo()).then(ok => App.toast(ok ? "已复制环境信息。" : "复制失败，请截图设置页。")) }
 });

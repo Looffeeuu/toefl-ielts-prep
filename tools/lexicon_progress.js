@@ -5,7 +5,7 @@ const definitions = JSON.parse(fs.readFileSync(path.join(docs,'definition-audit.
 const pronunciations = JSON.parse(fs.readFileSync(path.join(docs,'pronunciation-audit.json'),'utf8'));
 const policy=JSON.parse(fs.readFileSync(path.join(docs,'review-release-policy.json'),'utf8'));
 const ctx={window:{}};vm.createContext(ctx);
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const html=fs.readFileSync(path.join(root,'tools/lexicon/sources.html'),'utf8');
 for(const m of html.matchAll(/src="js\/([^"?]+)(?:\?[^" ]*)?"/g)){
   if(/^(definition-reviews|pronunciation-reviews|lexicon-review-\d+)\.js$/.test(m[1])) vm.runInContext(fs.readFileSync(path.join(root,'js',m[1]),'utf8'),ctx);
 }

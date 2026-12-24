@@ -124,8 +124,24 @@ App.href = name => `#${App.exam || "toefl"}/${name}`;
 // 每个页面用 exams 声明属于哪些考试，不写表示两门都有
 App.routes = {};
 App.route = "";
-const examsOf = name => App.routes[name].exams || Object.keys(App.EXAMS);
-const available = (name, exam) => !!App.routes[name] && examsOf(name).includes(exam);
+// 词汇以外的页面在后台加载，加载完之前先按这张表显示导航；值是所属考试，null 表示两门都有
+const LATER = { speaking:["toefl"], reading:["toefl"], listening:["toefl"], writing:["toefl"], exam:["toefl"],
+  ispeaking:["ielts"], ireading:["ielts"], ilistening:["ielts"], iwriting:["ielts"], iexam:["ielts"], cambridge:["ielts"], guide:null, settings:null };
+const known = name => !!App.routes[name] || name in LATER;
+const examsOf = name => (App.routes[name] ? App.routes[name].exams : LATER[name]) || Object.keys(App.EXAMS);
+const available = (name, exam) => known(name) && examsOf(name).includes(exam);
+App.loadScript = src => new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = src; s.async = false;
+  s.onload = () => ok(); s.onerror = () => { s.remove(); no(new Error(src)) };
+  document.head.appendChild(s);
+});
+// 其他模块只加载一次；全部就绪后再初始化，因为它们之间会互相引用
+let modules = null, modulesFailed = false;
+App.loadModules = () => modules || (modules = Promise.all(App.files.modules.map(App.loadScript)).then(() => {
+  Object.entries(App.routes).forEach(([k,r]) => { if(k!=="vocab" && r.init) r.init() });
+  App.modulesReady = true;
+  if(App.route && App.route!=="vocab") go();
+}, e => { modulesFailed = true; if(App.route && App.route!=="vocab") go(); throw e }));
 function parseHash(){
   const h = (location.hash || "").replace(/^#\/?/, "");
   const m = h.match(/^(toefl|ielts)(?:\/(.*))?$/);
@@ -156,17 +172,21 @@ function renderNav(){
 function show(route){
   if(App.route && App.route!==route && App.routes[App.route] && App.routes[App.route].leave) App.routes[App.route].leave();
   App.route = route;
-  Object.keys(App.routes).forEach(k => App.$("#view-"+k).hidden = k!==route);
+  const wait = !!route && route!=="vocab" && !App.modulesReady, box = App.$("#view-loading");
+  box.hidden = !wait;
+  if(wait) box.innerHTML = modulesFailed ? '<p>这个页面没有加载成功，通常是网络问题。</p><button class="btn" onclick="location.reload()">重新加载</button>' : "正在加载，请稍等…";
+  Object.keys(App.routes).forEach(k => App.$("#view-"+k).hidden = k!==route || wait);
   App.$("#view-welcome").hidden = route!=="";
   renderNav();
-  if(route) App.routes[route].enter();
+  if(wait) App.loadModules().catch(() => {});
+  else if(route) App.routes[route].enter();
 }
 function go(){
   let { exam, name } = parseHash();
   if(!exam){
     // 旧网址和站内链接（#reading、#settings）：沿用当前考试；当前考试没有这个页面时换到有它的考试
-    exam = name && App.routes[name] && App.exam && !available(name, App.exam) ? examsOf(name)[0]
-         : App.exam || (name && App.routes[name] && examsOf(name).length===1 ? examsOf(name)[0] : "");
+    exam = name && known(name) && App.exam && !available(name, App.exam) ? examsOf(name)[0]
+         : App.exam || (name && known(name) && examsOf(name).length===1 ? examsOf(name)[0] : "");
   }
   if(!exam){ show(""); return }
   if(!available(name, exam)) name = "vocab";
@@ -206,11 +226,13 @@ App.start = () => {
   App.setFontSize(App.settings.fontSize || "m");
   App.$("#themeBtn").addEventListener("click", () => { const order = ["auto","light","dark"]; App.setTheme(order[(order.indexOf(App.settings.theme || "auto") + 1) % 3]) });
   App.$("#themeSel").addEventListener("change", e => App.setTheme(e.target.value));
-  Object.values(App.routes).forEach(r => r.init && r.init());
+  App.routes.vocab.init();
   window.addEventListener("hashchange", go);
   go();
   App.started = true;
   const boot = document.getElementById("boot"); if(boot) boot.remove();
   App.onStart.forEach(f => { try{ f() }catch(e){ console.error(e) } });
+  // 正在看词汇页时先补词条详情，再加载其他模块；直接打开其他页面时上面的 go() 已经开始加载模块
+  App.loadDetail().then(App.loadModules).catch(() => {});
 };
 })();

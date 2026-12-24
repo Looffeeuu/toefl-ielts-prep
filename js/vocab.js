@@ -3,136 +3,11 @@
 const { $, $$, esc, shuffle, today, keyOf, DAY } = App;
 
 /* ---------- 词表 ---------- */
-// 分组 → 词表 → 单词。核心精编按话题；扩展词库按词频分层，每 200 词一组
-const WORDS = [], BY = {}, TOPIC = {}, GROUPS = [];
-const splitSyn = s => s ? s.split(",").map(x => x.trim()).filter(Boolean) : [];
-const PHON = window.CORE_PHON || {};
-const core = { id:"core", name:"核心精编", note:"按话题分组，每个词都有例句和同义替换", lists:[] };
-window.TOPICS.forEach(t => {
-  const L = { id:t.id, name:t.name, en:t.en, words:[], group:"core" };
-  t.raw.trim().split(/\r?\n/).forEach(line => {
-    const [w,pos,cn,syn,ex] = line.split("|").map(s => (s||"").trim());
-    if(!w || BY[w]) return;
-    const o = { w, ph:PHON[w]||"", pos, cn, syn:splitSyn(syn), ex, t:L.id, g:"core", basic:"" };
-    WORDS.push(o); BY[w] = o; L.words.push(o);
-  });
-  core.lists.push(L); TOPIC[L.id] = L;
-});
-GROUPS.push(core);
-
-const RICH = {};
-// 精编补充分多批（RICH_WORDS、RICH_WORDS_2…），全部合并
-Object.keys(window).filter(k => /^RICH_WORDS(_\d+)?$/.test(k)).map(k => window[k]).join("\n").trim().split(/\r?\n/).forEach(line => {
-  const [w,pos,cn,syn,ex] = line.split("|").map(s => (s||"").trim());
-  if(w) RICH[w.toLowerCase()] = { pos, cn, syn:splitSyn(syn), ex };
-});
-const TIERS = [["f1","高频","词频前 5000"],["f2","次高频","词频 5000–10000"],["f3","中频","词频 10000–20000"],["f4","低频","词频 20000 以后"]];
-const CHUNK = 200, tierWords = { f1:[], f2:[], f3:[], f4:[] };
-(window.EXT_WORDS || "").split("\n").forEach(line => {
-  let [w,ph,pos,cn,tier,flag] = line.split("\t");
-  if(!w || !tierWords[tier]) return;
-  const r = RICH[w.toLowerCase()];
-  if(r) w = w.toLowerCase();
-  if(BY[w]) return;
-  const o = r ? { w, ph, pos:r.pos, cn:r.cn, syn:r.syn, ex:r.ex, rich:true } : { w, ph, pos, cn, syn:[], ex:"" };
-  o.basic = flag || ""; o.g = tier;
-  BY[w] = o; tierWords[tier].push(o);
-});
-TIERS.forEach(([id,name,note]) => {
-  const ws = tierWords[id], g = { id, name, note:`${note}，共 ${ws.length} 词`, lists:[] };
-  for(let i=0;i<ws.length;i+=CHUNK){
-    const k = i/CHUNK + 1;
-    const L = { id:`${id}-${k}`, name:`${name} ${k}`, en:`第 ${i+1}–${Math.min(i+CHUNK, ws.length)} 词`, words:ws.slice(i, i+CHUNK), group:id };
-    L.words.forEach(o => { o.t = L.id; WORDS.push(o) });
-    g.lists.push(L); TOPIC[L.id] = L;
-  }
-  GROUPS.push(g);
-});
-// 例句：一个词可以有多个例句，每句以词性开头（如 "vt. ..."），用 ## 分隔；o.ex 保留第一句给测验用
-const EX_LAB = /^(n|vt|vi|v|adj|adv|prep|conj|pron|int)\.\s+/;
-function setExamples(o, raw){
-  o.exs = (raw || "").split(" ## ").map(s => s.trim()).filter(Boolean).map(s => {
-    const m = s.match(EX_LAB);
-    return m ? { pos:m[1] + ".", text:s.slice(m[0].length) } : { pos:"", text:s };
-  });
-  o.ex = o.exs.length ? o.exs[0].text : "";
-}
-WORDS.forEach(o => setExamples(o, o.ex));
-// 多词性补充：覆盖词性、释义和例句（每个词性一个例句）
-Object.keys(window).filter(k => /^POS_WORDS_\d+$/.test(k)).map(k => window[k]).join("\n").trim().split(/\r?\n/).forEach(line => {
-  const [w,pos,cn,exs] = line.split("|").map(s => (s||"").trim());
-  const o = BY[w] || BY[(w||"").toLowerCase()];
-  if(!o || !exs) return;
-  o.pos = pos; o.cn = cn; setExamples(o, exs);
-});
-GROUPS.forEach(g => g.exam = "toefl");
-const TOEFL_WORDS = WORDS.slice();
-
-/* ---------- 雅思词库 ---------- */
-// 和托福词库重复的词直接共用同一个对象：例句、同义替换和背词进度都通用
-const ITIERS = [["i1","雅思高频","词频前 5000"],["i2","雅思次高频","词频 5000–10000"],["i3","雅思中频","词频 10000–20000"],["i4","雅思低频","词频 20000 以后"]];
-const iTier = { i1:[], i2:[], i3:[], i4:[] }, IELTS_SET = new Set();
-(window.IELTS_WORDS || "").split("\n").forEach(line => {
-  const [w,ph,pos,cn,tier,flag] = line.split("\t");
-  if(!w || !iTier[tier]) return;
-  let o = BY[w] || BY[w.toLowerCase()];
-  if(o && IELTS_SET.has(o)) return;
-  if(!o){ o = { w, ph, pos, cn, syn:[], ex:"", exs:[], basic:flag||"", g:tier }; BY[w] = o; WORDS.push(o) }
-  IELTS_SET.add(o); iTier[tier].push(o);
-});
-ITIERS.forEach(([id,name,note]) => {
-  const ws = iTier[id], g = { id, name, note:`${note}，共 ${ws.length} 词`, lists:[], exam:"ielts" };
-  for(let i=0;i<ws.length;i+=CHUNK){
-    const k = i/CHUNK + 1;
-    const L = { id:`${id}-${k}`, name:`${name} ${k}`, en:`第 ${i+1}–${Math.min(i+CHUNK, ws.length)} 词`, words:ws.slice(i, i+CHUNK), group:id };
-    L.words.forEach(o => { if(!o.ti) o.ti = L.id; if(!o.t) o.t = L.id });
-    g.lists.push(L); TOPIC[L.id] = L;
-  }
-  GROUPS.push(g);
-});
-const IELTS_WORDS = [...IELTS_SET];
-// 补充例句（EX_WORDS_1、EX_WORDS_2…）：每行「单词 | 例句」，多词性时例句以词性开头、用 ## 分隔。只补原来没有例句的词，不改释义
-Object.keys(window).filter(k => /^EX_WORDS_\d+$/.test(k)).map(k => window[k]).join("\n").trim().split(/\r?\n/).forEach(line => {
-  const i = line.indexOf("|"); if(i<0) return;
-  const w = line.slice(0,i).trim(), o = BY[w] || BY[w.toLowerCase()];
-  if(o && !(o.exs && o.exs.length)) setExamples(o, line.slice(i+1).trim());
-});
-// 记忆线索（MEMO_WORDS_1、MEMO_WORDS_2…）：人工编写，只给词根真正能帮助理解的词。
-// 每行：单词 | 拆分（用 · 分隔，可以留空）| 线索（各部分的意思 → 串起来 → 词义）| 同根词（逗号分隔，「单词 释义」）
-Object.keys(window).filter(k => /^MEMO_WORDS_\d+$/.test(k)).map(k => window[k]).join("\n").trim().split(/\r?\n/).forEach(line => {
-  const [w, split, note, rel] = line.split("|").map(x => (x||"").trim());
-  const o = BY[w] || BY[(w||"").toLowerCase()];
-  if(o && note) o.memo = { split, note, rel:rel ? rel.split(/\s*,\s*/).filter(Boolean) : [] };
-});
-// 不规则动词（IRREGULAR_VERBS）：每行「原形 | 过去式 | 过去分词 | 说明」，只挂到词库里有的词上
-(window.IRREGULAR_VERBS || "").trim().split(/\r?\n/).forEach(line => {
-  const [w, past, pp, note] = line.split("|").map(x => (x||"").trim());
-  const o = BY[w];
-  if(o && past && pp) o.irr = { past, pp, note };
-});
-// 常用搭配（PHRASE_WORDS_1…）：每行「单词 | 短语=释义; 短语=释义」
-Object.keys(window).filter(k => /^PHRASE_WORDS_\d+$/.test(k)).map(k => window[k]).join("\n").trim().split(/\r?\n/).forEach(line => {
-  const i = line.indexOf("|"); if(i < 0) return;
-  const o = BY[line.slice(0, i).trim()]; if(!o) return;
-  o.phrases = line.slice(i+1).split(/;\s+/).map(x => x.split("=").map(s => s.trim())).filter(x => x[0] && x[1]);
-});
-// 一词多义的例句（SENSE_WORDS_1…）：每行「单词 | 义项=例句 ## 义项=例句」，同一词性下意思差别大的才写
-Object.keys(window).filter(k => /^SENSE_WORDS_\d+$/.test(k)).map(k => window[k]).join("\n").trim().split(/\r?\n/).forEach(line => {
-  const i = line.indexOf("|"); if(i < 0) return;
-  const o = BY[line.slice(0, i).trim()]; if(!o) return;
-  o.senses = line.slice(i+1).split(" ## ").map(x => { const j = x.indexOf("="); return [x.slice(0, j).trim(), x.slice(j+1).trim()] }).filter(x => x[0] && x[1]);
-});
-// 经词典核对的修订最后应用，防止早先的精编数据再次覆盖。
-(window.DEFINITION_REVIEWS || []).forEach(r => {
-  const o = BY[r.w]; if(!o) return;
-  o.pos = r.pos; o.cn = r.cn; o.definitionReview = r;
-  if(r.senses) o.senses = r.senses;
-});
-const PRON_REVIEWS = Object.fromEntries((window.PRONUNCIATION_REVIEWS || []).map(r => [r.w, r]));
-Object.values(PRON_REVIEWS).forEach(r => {
-  const o = BY[r.w]; if(!o) return;
-  o.pronunciationReview = r;
-});
+// 分组 → 词表 → 单词。词库由 tools/build_lexicon.js 预先合并好，这里只读取；音标、例句等详情随后补上（见 loadDetail）
+const { WORDS, BY, TOPIC, GROUPS, TOEFL_WORDS, IELTS_WORDS } = App.readLexicon(window.LEX_CORE);
+window.LEX_CORE = null;
+let PRON_REVIEWS = {};   // 不在词库里、但核对过音标的词，给自定义词表用
+let detail = "loading";  // loading / ready / failed
 const BASE_N = WORDS.length;
 
 /* ---------- 我的词表（自己导入的词表） ---------- */
@@ -183,7 +58,9 @@ const fam = p => (p||"").split(/[./]/)[0];
 function hlRe(w){ const stem = (w.length>5 || /[a-z]y$/.test(w)) ? w.slice(0,-1) : w; return new RegExp("\\b(" + stem.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\w*)","i") }
 const exHTML = o => o.ex ? esc(o.ex).replace(hlRe(o.w), "<mark>$1</mark>") : "";
 const exBlank = o => o.ex ? esc(o.ex).replace(hlRe(o.w), '<span class="blank">' + o.w[0] + " _ _ _</span>") : "";
-const phHTML = (o, withMeaning = true) => App.pronunciationHTML(o, withMeaning);
+const phHTML = (o, withMeaning = true) => o.custom || detail==="ready" ? App.pronunciationHTML(o, withMeaning)
+  : detail==="failed" ? `<span class="pronunciations note">音标和例句没有加载成功。<button class="btn-ghost" data-lexretry>重试</button></span>`
+  : `<span class="pronunciations note">音标和例句加载中…</span>`;
 // 构词：前缀 / 词根 / 后缀（js/word-parts.js）。翻开答案前只显示怎么拆，翻开后再显示每一部分的意思
 function partsHTML(o, withGloss){
   // 有人工记忆线索的词只显示拆分，意思放在答案里的「记忆」一栏
@@ -400,7 +277,7 @@ function renderHeat(){
 const irrHTML = o => o.irr ? `<div class="irr"><span>过去式</span><b>${esc(o.irr.past)}</b><span>过去分词</span><b>${esc(o.irr.pp)}</b>${o.irr.note ? `<small>${esc(o.irr.note)}</small>` : ""}</div>` : "";
 // 卡片背面：释义、同义替换、例句；扩展词库的词只有释义时给出提示
 function backHTML(o){
-  const extra = !o.ex && !o.syn.length
+  const extra = detail==="ready" && !o.ex && !o.syn.length
     ? (App.hasAI() ? "" : `<p class="note" style="margin:0">这个词条只有释义。在<a href="#settings">设置</a>里填写 API Key 后，可以用 AI 讲解生成例句和搭配。</p>`)
     : "";
   return `<div class="cn">${o.cn ? cnHTML(o) : '<span class="note">这个词没有释义</span>'}</div>
@@ -410,7 +287,7 @@ function backHTML(o){
     ${o.syn.length ? `<div class="syn"><span class="lab">同义替换</span>${o.syn.map(s => `<span class="s">${esc(s)}</span>`).join("")}</div>` : ""}
     ${examplesHTML(o)}
     ${sensesHTML(o)}
-    ${o.definitionReview ? `<div class="note">释义依据：${(o.definitionReview.sources || [o.definitionReview.source]).map(url => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${url.includes('oxfordlearnersdictionaries.com') ? '牛津词典' : url.includes('collinsdictionary.com') ? '柯林斯词典' : '剑桥词典'}</a>`).join(' · ')}</div>` : ""}
+    ${o.src ? `<div class="note">释义依据：${o.src.map(url => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${url.includes('oxfordlearnersdictionaries.com') ? '牛津词典' : url.includes('collinsdictionary.com') ? '柯林斯词典' : '剑桥词典'}</a>`).join(' · ')}</div>` : ""}
     ${extra}${aiBlock(o)}`;
 }
 // 记忆线索：拆分的意思串成词义，再列出已经认识的同根词（词库里有的可以点开）
@@ -580,6 +457,12 @@ function renderQuizSetup(msg){
 }
 function startQuiz(){
   const scope = $("#qScope").value;
+  // 同义替换和拼写题要用例句，等详情加载完再出题
+  if(quizMode!=="cn" && detail!=="ready"){
+    quiz = null; if(full) exitFull();
+    if(detail==="failed") loadDetail();
+    renderQuizSetup("例句还在加载，请稍等几秒再开始。"); $("#qScope").value = scope; return;
+  }
   let p = pool(scope);
   p = quizMode==="syn" ? p.filter(o => o.syn.length) : p.filter(o => o.cn);
   if(p.length<4){ quiz = null; if(full) exitFull(); renderQuizSetup("这个范围里的单词还不够出题。先多学几个，或者把范围换成「全部词库」。"); return }
@@ -1059,6 +942,32 @@ function renderAnalysis(){
   </div>`;
 }
 
+/* ---------- 词条详情（音标、例句、搭配…）在后台加载 ---------- */
+let detailTries = 0;
+function refreshDetail(){
+  if(App.route!=="vocab") { if(openWord) openDetail(openWord); return }
+  if(curTab==="study"){
+    const b = $("#pane-study .sf-body"), top = b ? b.scrollTop : 0;
+    renderStudy();
+    const n = $("#pane-study .sf-body"); if(n) n.scrollTop = top;
+  }
+  if(curTab==="bank") renderBank();
+  if(openWord) openDetail(openWord);
+}
+function loadDetail(){
+  if(detail==="failed"){ detail = "loading"; refreshDetail() }
+  return App.loadScript(App.files.detail).then(() => {
+    PRON_REVIEWS = App.readLexiconDetail(window.LEX_DETAIL, WORDS);
+    window.LEX_DETAIL = null; detail = "ready";
+    customWords().forEach(o => { const p = PRON_REVIEWS[o.w.toLowerCase()]; if(p) o.pronunciationReview = p });
+    refreshDetail();
+  }, () => {
+    if(detailTries++<1) return loadDetail();
+    detail = "failed"; refreshDetail();
+  });
+}
+App.loadDetail = loadDetail;
+
 /* ---------- 标签页与事件 ---------- */
 let curTab = "study";
 function showTab(t){
@@ -1112,6 +1021,7 @@ function onClick(e){
   interacted = true;
   const t = e.target.closest("button,tr[data-detail]"); if(!t || !t.closest("#view-vocab,#overlay")) return;
   if(t.dataset.speak){ App.speak(t.dataset.speak); return }
+  if(t.dataset.lexretry!==undefined){ loadDetail(); return }
   if(t.dataset.ai){ explain(t); return }
   if(t.dataset.tab){ showTab(t.dataset.tab); return }
   if(t.id==="sfStart" || t.id==="qResume"){ enterFull(); return }
@@ -1210,13 +1120,15 @@ function addForms(map, o){
   if(o.irr) [o.irr.past, o.irr.pp].join(" / ").split(" / ").forEach(f => { f = f.trim().toLowerCase(); if(f && !BY[f] && !map[f]) map[f] = o.w });
 }
 const worthy = o => o.g==="core" || o.rich || (!o.basic && o.g!=="f1" && o.g!=="i1");
-const FORMS = { toefl:{}, ielts:{} };
-TOEFL_WORDS.forEach(o => { if(worthy(o)) addForms(FORMS.toefl, o) });
-IELTS_WORDS.forEach(o => { if(worthy(o)) addForms(FORMS.ielts, o) });
+const FORMS = {};   // 用到时再建
+function formsOf(ex){
+  if(!FORMS[ex]){ FORMS[ex] = {}; (ex==="ielts" ? IELTS_WORDS : TOEFL_WORDS).forEach(o => { if(worthy(o)) addForms(FORMS[ex], o) }) }
+  return FORMS[ex];
+}
 const lookup = token => {
   const k = String(token).toLowerCase();
   if(!customForms){ customForms = {}; customWords().forEach(o => addForms(customForms, o)) }
-  return FORMS[exam()][k] || customForms[k] || null;
+  return formsOf(exam())[k] || customForms[k] || null;
 };
 // 把一段英文变成可点击的 HTML：词库单词加虚线下划线，正在学的词用实线强调
 function linkify(text){

@@ -2,12 +2,12 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const ctx={window:{},App:{}};vm.createContext(ctx);
-const html=read('index.html');
+const html=read('tools/lexicon/sources.html');
 for(const m of html.matchAll(/src="js\/([^"?]+)(?:\?[^" ]*)?"/g)){
  const f=m[1];if(f==='vocab.js')break;
  if(/^words.*\.js$/.test(f)||/^(definition-reviews|pronunciation-reviews|lexicon-review-\d+)\.js$/.test(f))vm.runInContext(read('js/'+f),ctx,{filename:f});
 }
-const vocab=read('js/vocab.js');
+const vocab=read('tools/lexicon/merge.js');
 vm.runInContext(vocab.slice(0,vocab.indexOf('const BASE_N = WORDS.length;'))+'globalThis.words=BY;})();',ctx);
 const research=JSON.parse(read('docs/batch072-research.json'));
 const batch=ctx.window.LEXICON_REVIEW_BATCHES.find(b=>b.id==='072');

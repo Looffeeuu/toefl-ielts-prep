@@ -2,7 +2,7 @@
 // --write emits a complete inventory, not a claim of dictionary verification.
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert/strict');
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root,'tools/lexicon/sources.html'), 'utf8');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ctx = {window:{}, App:{esc}}; vm.createContext(ctx);
 for(const m of html.matchAll(/src="js\/([^"?]+)(?:\?[^" ]*)?"/g)){
@@ -10,7 +10,7 @@ for(const m of html.matchAll(/src="js\/([^"?]+)(?:\?[^" ]*)?"/g)){
   if(/^words.*\.js$/.test(f) || /^lexicon-review-\d+\.js$/.test(f) || /^(definition-reviews|pronunciation-reviews|pronunciation)\.js$/.test(f))
     vm.runInContext(fs.readFileSync(path.join(root, 'js', f), 'utf8'), ctx, {filename:f});
 }
-const vocab = fs.readFileSync(path.join(root,'js/vocab.js'),'utf8');
+const vocab = fs.readFileSync(path.join(root,'tools/lexicon/merge.js'),'utf8');
 vm.runInContext(vocab.slice(0,vocab.indexOf('const BASE_N = WORDS.length;'))+'globalThis.words = BY;})();',ctx);
 const reviews = ctx.window.PRONUNCIATION_REVIEWS, seen = new Set();
 for(const r of reviews){
@@ -339,7 +339,7 @@ if(reviews.some(r=>r.w==='isolated')){
 }
 assert(ctx.App.pronunciationHTML({w:'<test>',ph:'<bad>',custom:true}).includes('&lt;bad&gt;'));
 assert(!ctx.App.pronunciationHTML({w:'<test>',ph:'<bad>'}).includes('<bad>'));
-assert(!vocab.includes('esc(o.ph)'), 'a vocab surface still renders legacy IPA directly');
+assert(!fs.readFileSync(path.join(root,'js/vocab.js'),'utf8').includes('esc(o.ph)'), 'a vocab surface still renders legacy IPA directly');
 const entries = Object.values(ctx.words).map(o => ({
   word:o.w, legacyPhonetic:o.ph||null,
   status:o.pronunciationReview ? 'dictionary-reviewed' : 'unverified',

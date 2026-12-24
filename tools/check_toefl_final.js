@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),path=require('path'),assert=require('ass
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const baseline=JSON.parse(cp.execFileSync('git',['show','38a94de:docs/lexicon-progress.json'],{cwd:root,encoding:'utf8',maxBuffer:20000000}));
 const ctx={window:{}};vm.createContext(ctx);
-const html=read('index.html');
+const html=read('tools/lexicon/sources.html');
 for(const m of html.matchAll(/src="js\/([^"?]+)(?:\?[^" ]*)?"/g))if(/^(definition-reviews|pronunciation-reviews|lexicon-review-\d+)\.js$/.test(m[1]))vm.runInContext(read('js/'+m[1]),ctx);
 const batches=ctx.window.LEXICON_REVIEW_BATCHES.filter(b=>['030','031','032','033'].includes(b.id));
 const words=Array.from(batches.flatMap(b=>Array.from(b.words)));

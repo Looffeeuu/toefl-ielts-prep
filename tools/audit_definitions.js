@@ -2,14 +2,14 @@
 // 全库来源与一致性审计。启发式候选不是已证实的语义错误。
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..'), dir = path.join(root, 'js');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root,'tools/lexicon/sources.html'), 'utf8');
 const ctx = { window:{}, App:{} }; vm.createContext(ctx);
 const scripts = [...html.matchAll(/src="js\/([^"?]+)(?:\?[^" ]*)?"/g)].map(m=>m[1]);
 for(const f of scripts){
   if(f==='vocab.js') break;
   if(/^words.*\.js$/.test(f)||/^lexicon-review-\d+\.js$/.test(f)||f==='definition-reviews.js'||f==='pronunciation-reviews.js') vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f});
 }
-const vocab = fs.readFileSync(path.join(dir,'vocab.js'),'utf8');
+const vocab = fs.readFileSync(path.join(root,'tools/lexicon/merge.js'),'utf8');
 vm.runInContext(vocab.slice(0,vocab.indexOf('const BASE_N = WORDS.length;'))+'globalThis.auditWords = BY;})();',ctx);
 const sources = {}, raw = {};
 const add = (w,p,cn,file,kind) => { if(!w)return; (raw[w] ||= []).push({pos:p,cn,file,kind}); };

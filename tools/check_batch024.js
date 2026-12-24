@@ -2,12 +2,12 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const ctx={window:{},App:{}};vm.createContext(ctx);
-const html=read('index.html');
+const html=read('tools/lexicon/sources.html');
 for(const m of html.matchAll(/src="js\/([^"?]+)(?:\?[^" ]*)?"/g)){
  const f=m[1];if(f==='vocab.js')break;
  if(/^words.*\.js$/.test(f)||/^(definition-reviews|pronunciation-reviews|lexicon-review-\d+)\.js$/.test(f))vm.runInContext(read('js/'+f),ctx,{filename:f});
 }
-const vocab=read('js/vocab.js');
+const vocab=read('tools/lexicon/merge.js');
 vm.runInContext(vocab.slice(0,vocab.indexOf('const BASE_N = WORDS.length;'))+'globalThis.words=BY;})();',ctx);
 const research=JSON.parse(read('docs/batch024-research.json'));
 const batch=ctx.window.LEXICON_REVIEW_BATCHES.find(b=>b.id==='024');
@@ -62,6 +62,6 @@ if(progress.batches.at(-1).id==='024'){
  assert.equal(progress.publication.completedSinceLastPublish,300);assert.equal(progress.publication.readyToPublish,false);
 }
 assert.equal((html.match(/src="js\/lexicon-review-024\.js/g)||[]).length,1);
-assert(html.indexOf('js/lexicon-review-024.js')<html.indexOf('js/vocab.js'));
+assert(html.indexOf('js/pronunciation-reviews.js')<html.indexOf('js/lexicon-review-024.js'));
 if(progress.batches.at(-1).id==='024')assert(html.includes('vocab.js?v=20261117-b024'));
 console.log('Batch024: 100 f1 words, source transcriptions, POS/sense merges, heteronyms and publication counts passed.');

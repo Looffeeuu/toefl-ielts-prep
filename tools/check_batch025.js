@@ -2,12 +2,12 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const ctx={window:{},App:{}};vm.createContext(ctx);
-const html=read('index.html');
+const html=read('tools/lexicon/sources.html');
 for(const m of html.matchAll(/src="js\/([^"?]+)(?:\?[^" ]*)?"/g)){
  const f=m[1];if(f==='vocab.js')break;
  if(/^words.*\.js$/.test(f)||/^(definition-reviews|pronunciation-reviews|lexicon-review-\d+)\.js$/.test(f))vm.runInContext(read('js/'+f),ctx,{filename:f});
 }
-const vocab=read('js/vocab.js');
+const vocab=read('tools/lexicon/merge.js');
 vm.runInContext(vocab.slice(0,vocab.indexOf('const BASE_N = WORDS.length;'))+'globalThis.words=BY;})();',ctx);
 const research=JSON.parse(read('docs/batch025-research.json'));
 const batch=ctx.window.LEXICON_REVIEW_BATCHES.find(b=>b.id==='025');
@@ -53,5 +53,5 @@ if(progress.batches.at(-1).id==='025'){
  assert(html.includes('vocab.js?v=20261117-b025'));
 }
 assert.equal((html.match(/src="js\/lexicon-review-025\.js/g)||[]).length,1);
-assert(html.indexOf('js/lexicon-review-025.js')<html.indexOf('js/vocab.js'));
+assert(html.indexOf('js/pronunciation-reviews.js')<html.indexOf('js/lexicon-review-025.js'));
 console.log('Batch025: 100 exact queued f1 words, dictionary provenance, actual card senses/POS, regional IPA, heteronyms and pending400 passed.');

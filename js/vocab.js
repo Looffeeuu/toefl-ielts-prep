@@ -632,8 +632,11 @@ function renderBank(){
   if(!TOPIC[bankTopic] || TOPIC[bankTopic].group!==bankGroup) bankTopic = GROUP[bankGroup].lists[0].id;
   const g = GROUP[bankGroup];
   $("#groups").innerHTML = vg.map(x => `<button class="chip grp" data-group="${x.id}" aria-pressed="${x.id===bankGroup}">${x.name}</button>`).join("") + `<span class="note">${esc(g.note)}</span>`;
-  $("#topics").innerHTML = g.lists.map(t => {
-    let m = 0, l = 0; t.words.forEach(o => { const s = status(o.w)[0]; if(s==="done") m++; else if(s==="learn") l++ });
+  const prog = g.lists.map(t => { let m = 0, l = 0; t.words.forEach(o => { const s = status(o.w)[0]; if(s==="done") m++; else if(s==="learn") l++ }); return [m, l] });
+  // 手机上用下拉框选词表，电脑上用卡片（由样式决定显示哪个）
+  $("#topics").innerHTML = `<label class="topic-sel"><span>词表</span><select id="topicSel">${g.lists.map((t,i) =>
+    `<option value="${t.id}" ${t.id===bankTopic ? "selected" : ""}>${esc(t.name)}（已学 ${prog[i][0]+prog[i][1]}/${t.words.length}）</option>`).join("")}</select></label>` + g.lists.map((t,i) => {
+    const [m, l] = prog[i];
     return `<button class="topic" data-topic="${t.id}" aria-pressed="${t.id===bankTopic}">
       <b>${esc(t.name)}</b><small>${esc(t.en)} · ${m+l}/${t.words.length}</small>
       <div class="bar"><i class="m" style="width:${m/t.words.length*100}%"></i><i class="l" style="width:${l/t.words.length*100}%"></i></div></button>` }).join("");
@@ -643,7 +646,7 @@ function renderBank(){
   if(q) all.sort((a,b) => (b.w.toLowerCase()===q) - (a.w.toLowerCase()===q) || (b.w.toLowerCase().startsWith(q)) - (a.w.toLowerCase().startsWith(q)));
   const list = all.slice(0, SEARCH_MAX);
   $("#wordRows").innerHTML = list.length ? list.map(o => { const [s,t] = status(o.w);
-    return `<tr data-detail="${esc(o.w)}" tabindex="0"><td class="w">${esc(o.w)}${phHTML(o)}</td><td class="p">${esc(o.pos)}</td><td>${esc(o.cn)}</td><td>${esc(o.syn.join(", "))}</td><td><span class="chip ${s}">${t}</span></td></tr>` }).join("")
+    return `<tr data-detail="${esc(o.w)}" tabindex="0"><td class="w">${esc(o.w)}${phHTML(o)}</td><td class="p${/^[a-z]+\./.test(o.cn) ? " dup" : ""}">${esc(o.pos)}</td><td class="c">${esc(o.cn)}</td><td class="y">${esc(o.syn.join(", "))}</td><td class="s"><span class="chip ${s}">${t}</span></td></tr>` }).join("")
       + (all.length>SEARCH_MAX ? `<tr><td colspan="5" class="note">共找到 ${all.length} 个，只显示前 ${SEARCH_MAX} 个，输入更多字母可以缩小范围。</td></tr>` : "")
     : `<tr><td colspan="5" class="note">没有找到「${esc(q)}」。</td></tr>`;
 }
@@ -1015,7 +1018,13 @@ function renderAll(){ renderSettings(); renderStats(); renderStudy(); if(curTab=
 function init(){
   $("#view-vocab").addEventListener("click", onClick);
   $("#overlay").addEventListener("click", e => { if(e.target.id==="overlay") closeDetail(); else onClick(e) });
-  $("#search").addEventListener("input", renderBank);
+  $("#search").addEventListener("input", () => {
+    renderBank();
+    // 手机上搜索框固定在顶部：滚到下面再搜索时，回到结果的第一条
+    const gap = $("#pane-bank .tablewrap").getBoundingClientRect().top - $("#search").getBoundingClientRect().bottom;
+    if(gap<0) window.scrollBy(0, gap - 12);
+  });
+  $("#topics").addEventListener("change", e => { if(e.target.id==="topicSel"){ bankTopic = e.target.value; $("#search").value = ""; renderBank() } });
   $("#setDaily").addEventListener("change", e => { store.settings.daily = +e.target.value; persist(); buildQueue(); renderStats(); renderStudy() });
   $("#setOrder").addEventListener("change", e => {
     store.settings.order = e.target.value;

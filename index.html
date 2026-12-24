@@ -19,7 +19,7 @@
   // 在样式生效前套用保存的外观和字号，避免打开时先闪一下默认样式
   try{ var s = JSON.parse(localStorage.getItem("toefl.settings.v1")) || {}, t = s.theme; if(s.fontSize === "s" || s.fontSize === "l") document.documentElement.dataset.fs = s.fontSize; if(t === "light" || t === "dark") document.documentElement.dataset.theme = t; }catch(e){}
 </script>
-<link rel="stylesheet" href="assets/style.css?v=54f67dd3a1">
+<link rel="stylesheet" href="assets/style.css?v=eb326c7246">
 </head>
 <body>
 <div class="boot" id="boot" role="status">
@@ -259,9 +259,9 @@
 <script src="js/pronunciation.js?v=ee5aa22656"></script>
 <script src="js/lexicon.js?v=33cfd29949"></script>
 <script src="js/lex-core.js?v=035ffe98b9"></script>
-<script src="js/vocab.js?v=221732c2c6"></script>
+<script src="js/vocab.js?v=a62a5f43ef"></script>
 <script src="js/offline.js?v=51575633b3"></script>
-<script src="js/beta.js?v=9ed8c11adb"></script>
+<script src="js/beta.js?v=c5d6abcb71"></script>
 <script>
 // 页面打开后再加载：词条详情，以及其他模块（按顺序执行）
 App.files = {

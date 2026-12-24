@@ -685,11 +685,11 @@ tr.cb-wrong td{background:color-mix(in srgb,var(--bad) 8%,transparent)}
 .fs-pick button{border:0;background:none;border-radius:999px;min-width:36px;min-height:32px;padding:0 8px;font-size:14px;color:var(--muted)}
 .fs-pick button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink)}
 
-/* ---------- 手机背单词：全屏，顶栏和底部按钮固定，只有中间的内容滚动 ---------- */
+/* ---------- 手机背单词和测验：全屏，顶栏和底部按钮固定，只有中间的内容滚动 ---------- */
 .start-card{min-height:0;gap:14px}
 .start-card .btn{width:100%;padding:14px;font-size:calc(17px*var(--fs))}
 html.study-full :is(.top,.notices,.rail,.tabs){display:none}
-html.study-full #pane-study{position:fixed;inset:0;z-index:5;background:var(--surface);display:flex;flex-direction:column}
+html.study-full :is(#pane-study,#pane-quiz){position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);z-index:5;background:var(--surface);display:flex;flex-direction:column}
 .sf-bar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
 .sf-exit{border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:38px;padding:0 14px;font-size:14px;white-space:nowrap}
 .sf-left{flex:1;text-align:center;font-family:var(--f-mono);font-size:13px;color:var(--muted);white-space:nowrap}
@@ -707,6 +707,15 @@ html.study-full #pane-study{position:fixed;inset:0;z-index:5;background:var(--su
 .rate i{font-style:normal}
 .sf-foot .rate i{display:none}
 .sf-foot kbd{display:none}
+.sf-foot .reveal:disabled{opacity:.4}
+.sf-sub button:disabled{opacity:.4}
+.sf-quiz .headword{flex-basis:100%}
+.sf-spell{display:grid;grid-template-columns:minmax(0,1fr) calc(96px*var(--fs));gap:10px;align-items:center}
+.sf-spell .spell-in{max-width:none}
+.sf-spell .reveal{height:52px;padding-inline:0}
+.sf-spell .spell-in::placeholder{font-family:var(--f-ui);font-size:15px}
+.sf-syn .passage{min-height:calc(128px*var(--fs))}
+.sf-quiz .opt{min-height:calc(52px*var(--fs));align-items:center}
 .sf-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;height:36px}
 .sf-sub button{background:none;border:0;padding:0 4px;height:36px;font-size:13px;color:var(--muted);white-space:nowrap}
 .sf-sub #undoMaster{overflow:hidden;text-overflow:ellipsis;color:var(--primary)}

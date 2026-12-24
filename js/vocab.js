@@ -447,7 +447,7 @@ function examplesHTML(o){
   const re = hlRe(o.w);
   return `<div class="exs">${o.exs.map(e => `<p class="ex">${e.pos ? `<span class="ex-pos">${esc(e.pos)}</span>` : ""}${esc(e.text).replace(re, "<mark>$1</mark>")}</p>`).join("")}</div>`;
 }
-// 手机上全屏背词：顶栏和底部按钮固定，中间内容单独滚动，换词时回到顶部。电脑上仍用普通卡片
+// 手机上全屏背词和测验：顶栏和底部按钮固定，中间内容单独滚动，换词时回到顶部。电脑上仍用普通卡片
 const phoneMQ = matchMedia("(max-width:880px),(pointer:coarse) and (max-height:500px)");
 let full = false, fullScrollY = 0, revealedAt = 0;
 function setFull(on){
@@ -455,21 +455,33 @@ function setFull(on){
   if(on) fullScrollY = window.scrollY;
   full = on;
   document.documentElement.classList.toggle("study-full", on);
+  fitKeyboard();
   if(!on) window.scrollTo(0, fullScrollY);
 }
 // 进入时加一条历史记录，手机的返回键 / 返回手势就是退出背词，而不是离开网站
 function enterFull(){
   setFull(true);
   if(!(history.state && history.state.studyFull)) history.pushState({ studyFull:1 }, "");
-  renderStudy();
+  renderPane();
+}
+// 重画当前标签页；测验看完结果后退出，就回到选题型
+function renderPane(){
+  if(curTab==="quiz"){ if(quiz) renderQuiz(); else renderQuizSetup() } else renderStudy();
+}
+// 拼写题弹出键盘时，全屏区域缩到键盘上方，底部按钮不会被挡住（双指放大时不处理）
+function fitKeyboard(){
+  const v = window.visualViewport, st = document.documentElement.style;
+  if(!v) return;
+  if(!full || Math.abs(v.scale-1)>.01){ st.removeProperty("--vvh"); st.removeProperty("--vvt"); return }
+  st.setProperty("--vvh", v.height+"px"); st.setProperty("--vvt", v.offsetTop+"px");
 }
 function exitFull(){
-  setFull(false); renderStudy();
+  setFull(false); renderPane();
   if(history.state && history.state.studyFull) history.back();
 }
 const studyActive = () => full || !phoneMQ.matches;
 function reveal(){ revealed = true; revealedAt = Date.now(); renderStudy() }
-const sfBar = () => `<div class="sf-bar"><button class="sf-exit" id="sfExit">退出</button><span class="sf-left">${queue.length ? `剩余 ${queue.length}` : ""}</span>${App.fontPickHTML()}</div>`;
+const sfBar = (left = queue.length ? `剩余 ${queue.length}` : "") => `<div class="sf-bar"><button class="sf-exit" id="sfExit">退出</button><span class="sf-left">${left}</span>${App.fontPickHTML()}</div>`;
 function startCardHTML(){
   const L = todayLog();
   return `<div class="card done start-card">
@@ -560,18 +572,19 @@ function renderQuizSetup(msg){
         <option value="all" ${seen<8 ? "selected" : ""}>${EXAM_NAME[exam()]}全部词库（${fmtN(examWords().length)} 个）</option>`)}
       </select>
     </label>
-    <label class="check"><input type="checkbox" id="qQuick" ${store.settings.quickAnswer ? "checked" : ""}> 选中选项后直接判对错（不用按 Enter 确认）</label>
+    <label class="check"><input type="checkbox" id="qQuick" ${store.settings.quickAnswer ? "checked" : ""}> 选中选项后直接判对错（不用再确认）</label>
     <p class="note" style="margin:0">每次 10 题。默认先选中选项，再按 Enter 或点「确认」才判对错，避免手滑。答错的词会自动放回今天的复习队列。</p>
     ${msg ? `<div class="fb no">${msg}</div>` : ""}
     <div class="row"><button class="btn" id="qStart">开始测验</button></div>
   </div>`;
 }
 function startQuiz(){
-  let p = pool($("#qScope").value);
+  const scope = $("#qScope").value;
+  let p = pool(scope);
   p = quizMode==="syn" ? p.filter(o => o.syn.length) : p.filter(o => o.cn);
-  if(p.length<4){ renderQuizSetup("这个范围里的单词还不够出题。先多学几个，或者把范围换成「全部词库」。"); return }
-  quiz = { mode:quizMode, items:shuffle(p.slice()).slice(0,10).map(o => makeQ(o,quizMode)), idx:0, score:0, answered:false, wrong:[], hinted:[] };
-  renderQuiz();
+  if(p.length<4){ quiz = null; if(full) exitFull(); renderQuizSetup("这个范围里的单词还不够出题。先多学几个，或者把范围换成「全部词库」。"); return }
+  quiz = { mode:quizMode, scope, items:shuffle(p.slice()).slice(0,10).map(o => makeQ(o,quizMode)), idx:0, score:0, answered:false, wrong:[], hinted:[] };
+  if(!full && phoneMQ.matches) enterFull(); else renderQuiz();
 }
 function penalize(w){
   const T = today(), c = store.cards[w];
@@ -603,7 +616,7 @@ function answer(i, forgot){
     q.given = v; q.forgot = !!forgot; ok = !forgot && v===q.o.w.toLowerCase();
   }
   else{ q.given = i; ok = q.opts[i]===q.correct }
-  q.ok = ok; quiz.answered = true;
+  q.ok = ok; quiz.answered = true; answeredAt = Date.now();
   const st = store.stats; st.quiz[1]++; if(ok) st.quiz[0]++;
   if(!ok && quiz.mode==="spell"){ const e = st.spell[q.o.w] || (st.spell[q.o.w] = { n:0, wrong:[] }); e.n++; if(q.given) e.wrong = [q.given, ...e.wrong.filter(x => x!==q.given)].slice(0,3) }
   if(!ok && quiz.mode!=="spell"){ const other = q.src[q.opts[i]]; if(other) bump(st.confuse, `${q.o.w}|${other}`) }
@@ -614,20 +627,32 @@ function answer(i, forgot){
   renderQuiz();
 }
 function nextQ(){ if(!quiz || !quiz.answered) return; quiz.idx++; quiz.answered = false; renderQuiz() }
+let answeredAt = 0, quizShown = null;
 function renderQuiz(){
-  const box = $("#pane-quiz");
-  if(quiz.idx>=quiz.items.length){
-    box.innerHTML = `<div class="card done">
+  const box = $("#pane-quiz"), over = quiz.idx>=quiz.items.length;
+  if(!studyActive()){
+    if(over){ quiz = null; renderQuizSetup(); return }
+    box.innerHTML = `<div class="card done start-card">
+      <p class="section-label" style="margin:0">${MODES[quiz.mode][0]}</p>
+      <h3>测验做到第 ${quiz.idx+1} 题，共 ${quiz.items.length} 题</h3>
+      <p class="note" style="margin:0">已答对 ${quiz.score} 题。可以接着做，也可以换个题型重新开始。</p>
+      <button class="btn" id="qResume">继续测验</button>
+      <button class="btn alt" id="qBack">换个题型</button>
+    </div>`;
+    return;
+  }
+  if(over){
+    box.innerHTML = `${full ? sfBar("测验结果") + '<div class="sf-body">' : ""}<div class="card done">
       <p class="section-label">${MODES[quiz.mode][0]} · 结果</p>
       <div class="score">${quiz.score}<span style="font-size:calc(28px*var(--fs));color:var(--muted)"> / ${quiz.items.length}</span></div>
       ${quiz.wrong.length ? `<div class="syn"><span class="lab">已加入复习</span>${quiz.wrong.map(w => `<button class="chip" data-detail="${esc(w)}">${esc(w)}</button>`).join("")}</div>` : quiz.hinted.length ? "" : `<p class="note" style="margin:0">全部答对。</p>`}
       ${quiz.hinted.length ? `<div class="syn"><span class="lab">看了提示</span>${quiz.hinted.map(w => `<button class="chip" data-detail="${esc(w)}">${esc(w)}</button>`).join("")}<span class="note">算答对，也放进了今天的复习</span></div>` : ""}
       <div class="row"><button class="btn" id="qAgain">再来 10 题</button><button class="btn alt" id="qBack">换个题型</button>${quiz.wrong.length || quiz.hinted.length ? '<button class="btn alt" data-goto="study">去复习这些词</button>' : ""}</div>
-    </div>`;
+    </div>${full ? "</div>" : ""}`;
     return;
   }
   const q = quiz.items[quiz.idx], o = q.o, A = "ABCD";
-  let body = "";
+  let body = "", spellBtns = "", spellInput = "";
   if(quiz.mode==="cn"){
     body = `<div class="head" style="padding-top:4px"><span class="headword" style="font-size:calc(44px*var(--fs))">${esc(o.w)}</span><span class="pos">${esc(o.pos)}</span>${speakBtn(o.w)}</div>
       <div class="qprompt">选择正确的中文释义</div>`;
@@ -638,29 +663,52 @@ function renderQuiz(){
     // 提示：显示前几个字母，其余用下划线占位；没有例句时至少给出首字母
     const shown = Math.min((o.ex ? 0 : 1) + (q.hints||0), Math.max(1, o.w.length - 1));
     const mask = shown ? `<p class="note spell-mask" style="margin:0">${esc(o.w.slice(0, shown))}${" _".repeat(o.w.length - shown)}<span>（共 ${o.w.length} 个字母）</span></p>` : "";
+    const maxed = shown >= Math.max(1, o.w.length-1) ? "disabled" : "";
+    const listen = c => App.canSpeak ? `<button class="${c}" data-speak="${esc(o.w)}">听发音</button>` : "";
+    spellInput = `<input class="spell-in" id="spellIn" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="输入单词${full ? "" : "，按回车提交"}" ${quiz.answered ? "disabled" : ""} value="${quiz.answered ? esc(q.given) : ""}">`;
+    spellBtns = quiz.answered ? listen("") : `<button id="spellHint" ${maxed}>提示一个字母</button>${listen("")}<button id="spellForgot">忘记了，看答案</button>`;
     body = `<div class="cn">${esc(o.cn)} <span class="pos">${esc(o.pos)}</span></div>
       ${o.ex ? `<div class="passage">${exBlank(o)}</div>` : ""}${mask}
-      <input class="spell-in" id="spellIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入单词，按回车提交" ${quiz.answered ? "disabled" : ""} value="${quiz.answered ? esc(q.given) : ""}">
-      <div class="row">${quiz.answered ? "" : `<button class="btn" id="spellGo">提交</button><button class="btn alt" id="spellHint" ${shown >= Math.max(1, o.w.length-1) ? "disabled" : ""}>提示一个字母</button>`}${App.canSpeak ? `<button class="btn alt" data-speak="${esc(o.w)}">听发音</button>` : ""}${quiz.answered ? "" : '<button class="btn-ghost" id="spellForgot">忘记了，看答案</button>'}</div>`;
+      ${full ? "" : spellInput}
+      ${full ? "" : `<div class="row">${quiz.answered ? "" : `<button class="btn" id="spellGo">提交</button><button class="btn alt" id="spellHint" ${maxed}>提示一个字母</button>`}${listen("btn alt")}${quiz.answered ? "" : '<button class="btn-ghost" id="spellForgot">忘记了，看答案</button>'}</div>`}`;
   }
   let opts = "";
   if(q.opts){
     opts = `<div class="opts">${q.opts.map((t,i) => {
       let cls = ""; if(quiz.answered){ if(t===q.correct) cls = " right"; else if(i===q.given) cls = " wrong" } else if(i===q.sel) cls = " sel";
       return `<button class="opt${quiz.mode==="syn" ? " syn-o" : ""}${cls}" data-opt="${i}" ${quiz.answered ? "disabled" : ""} aria-pressed="${!quiz.answered && i===q.sel}"><span class="l">${A[i]}</span><span>${esc(t)}</span></button>` }).join("")}</div>`;
-    if(!quiz.answered && !store.settings.quickAnswer) opts += `<div class="row"><button class="btn" id="qConfirm" ${q.sel==null ? "disabled" : ""}>确认<kbd>Enter</kbd></button><span class="note">${q.sel==null ? "按 1–4 或 A–D 选择，再按 Enter 确认" : "再点一次同一项也可以确认；想改就点别的选项"}</span></div>`;
+    if(!full && !quiz.answered && !store.settings.quickAnswer) opts += `<div class="row"><button class="btn" id="qConfirm" ${q.sel==null ? "disabled" : ""}>确认<kbd>Enter</kbd></button><span class="note">${q.sel==null ? "按 1–4 或 A–D 选择，再按 Enter 确认" : "再点一次同一项也可以确认；想改就点别的选项"}</span></div>`;
   }
   const verdict = q.ok ? (q.hints ? "正确（看了提示）。" : "正确。")
     : q.forgot ? "没关系，记一下：" + esc(o.w) + "。"
     : "答错了，正确答案：" + esc(quiz.mode==="cn" ? o.cn : quiz.mode==="syn" ? q.correct : o.w) + "。";
-  const fb = quiz.answered ? `<div class="fb ${q.ok ? "ok" : "no"}">${verdict} <b>${esc(o.w)}</b> ${esc(o.pos)} ${esc(o.cn)}${o.syn.length ? "｜"+esc(o.syn.join(", ")) : ""}</div>
-    <div class="row"><button class="btn" id="qNext">${quiz.idx+1<quiz.items.length ? "下一题" : "查看结果"}<kbd>Enter</kbd></button></div>` : "";
-  box.innerHTML = `<div class="card">
+  const fbText = quiz.answered ? `<div class="fb ${q.ok ? "ok" : "no"}">${verdict} <b>${esc(o.w)}</b> ${esc(o.pos)} ${esc(o.cn)}${o.syn.length ? "｜"+esc(o.syn.join(", ")) : ""}</div>` : "";
+  const nextT = quiz.idx+1<quiz.items.length ? "下一题" : "查看结果";
+  const fb = quiz.answered ? `${fbText}
+    <div class="row"><button class="btn" id="qNext">${nextT}<kbd>Enter</kbd></button></div>` : "";
+  if(full){
+    // 确认和下一题在底部同一位置；同一题重画时保留滚动位置，换题回到顶部
+    const old = box.querySelector(".sf-body"), top = old && quizShown===q ? old.scrollTop : 0;
+    const main = quiz.answered ? `<button class="reveal" id="qNext">${nextT}</button>`
+      : quiz.mode==="spell" ? '<button class="reveal" id="spellGo">提交</button>'
+      : store.settings.quickAnswer ? '<button class="reveal" disabled>点选项直接作答</button>'
+      : `<button class="reveal" id="qConfirm" ${q.sel==null ? "disabled" : ""}>${q.sel==null ? "先选一个答案" : "确认"}</button>`;
+    box.innerHTML = `${sfBar(`${quiz.idx+1} / ${quiz.items.length}`)}
+      <div class="sf-body sf-quiz${quiz.mode==="syn" ? " sf-syn" : ""}">
+        <div class="meta"><span class="chip learn">${MODES[quiz.mode][0]}</span><span>答对 ${quiz.score}</span></div>
+        ${body}${opts}${fbText}
+      </div>
+      <div class="sf-foot">${spellInput ? `<div class="sf-spell">${spellInput}${main}</div>` : main}${quiz.mode==="spell" ? `<div class="sf-sub">${spellBtns}</div>` : ""}</div>`;
+    box.querySelector(".sf-body").scrollTop = top;
+  }
+  else box.innerHTML = `<div class="card">
     <div class="meta"><span class="chip learn">${MODES[quiz.mode][0]}</span><span class="left">${quiz.idx+1} / ${quiz.items.length} · 答对 ${quiz.score}</span></div>
     ${body}${opts}${fb}
   </div>`;
   const si = $("#spellIn"); if(si && !quiz.answered) si.focus();
   const nb = $("#qNext"); if(nb) nb.focus();
+  if(full && quiz.answered) box.querySelector(".fb").scrollIntoView({ block:"nearest" });
+  quizShown = q;
 }
 
 /* ---------- 词库 ---------- */
@@ -1020,7 +1068,7 @@ function showTab(t){
   ["study","quiz","bank","stats"].forEach(k => $("#pane-"+k).hidden = k!==t);
   if(t==="bank") renderBank();
   if(t==="stats") renderAnalysis();
-  if(t==="quiz" && !quiz) renderQuizSetup();
+  if(t==="quiz"){ if(!quiz) renderQuizSetup(); else if(!studyActive()) renderQuiz() }
   if(t==="study") renderStudy();
   App.store.set("toefl.vocab.tab", t);
 }
@@ -1044,8 +1092,12 @@ function init(){
   $("#pane-quiz").addEventListener("change", e => { if(e.target.id==="qQuick"){ store.settings.quickAnswer = e.target.checked; persist() } });
   $("#setBasic").addEventListener("change", e => { store.settings.skipBasic = e.target.value; persist(); buildQueue(); renderStats(); renderStudy() });
   document.addEventListener("keydown", onKey);
-  window.addEventListener("popstate", () => { if(full && !(history.state && history.state.studyFull)){ closeDetail(); setFull(false); renderStudy() } });
-  phoneMQ.addEventListener("change", () => { if(!full && curTab==="study") renderStudy() });
+  window.addEventListener("popstate", () => { if(full && !(history.state && history.state.studyFull)){ closeDetail(); setFull(false); renderPane() } });
+  if(window.visualViewport) ["resize","scroll"].forEach(k => visualViewport.addEventListener(k, () => {
+    fitKeyboard();
+    const si = $("#spellIn"); if(full && k==="resize" && si && document.activeElement===si) si.scrollIntoView({ block:"nearest" });
+  }));
+  phoneMQ.addEventListener("change", () => { if(!full && (curTab==="study" || (curTab==="quiz" && quiz))) renderPane() });
   buildQueue();
   renderSettings();
   renderStats();
@@ -1062,7 +1114,7 @@ function onClick(e){
   if(t.dataset.speak){ App.speak(t.dataset.speak); return }
   if(t.dataset.ai){ explain(t); return }
   if(t.dataset.tab){ showTab(t.dataset.tab); return }
-  if(t.id==="sfStart"){ enterFull(); return }
+  if(t.id==="sfStart" || t.id==="qResume"){ enterFull(); return }
   if(t.id==="sfExit"){ exitFull(); return }
   if(t.id==="revealBtn"){ reveal(); return }
   if(t.classList.contains("rate")){ if(full && Date.now()-revealedAt<350) return;   // 打分按钮和「看答案」在同一位置，防止连点误评
@@ -1076,9 +1128,9 @@ function onClick(e){
   if(t.id==="spellGo"){ answer(); return }
   if(t.id==="spellHint"){ spellHint(); return }
   if(t.id==="spellForgot"){ answer(null, true); return }
-  if(t.id==="qNext"){ nextQ(); return }
-  if(t.id==="qAgain"){ quizMode = quiz.mode; quiz = null; renderQuizSetup(); startQuiz(); return }
-  if(t.id==="qBack"){ quiz = null; renderQuizSetup(); return }
+  if(t.id==="qNext"){ if(full && Date.now()-answeredAt<350) return; nextQ(); return }   // 「确认」和「下一题」在同一位置，防止连点跳过解析
+  if(t.id==="qAgain"){ const scope = quiz.scope; quizMode = quiz.mode; quiz = null; renderQuizSetup(); $("#qScope").value = scope; startQuiz(); return }
+  if(t.id==="qBack"){ quiz = null; if(full) exitFull(); else renderQuizSetup(); return }
   if(t.dataset.topic){ bankTopic = t.dataset.topic; $("#search").value = ""; renderBank(); return }
   if(t.dataset.group){ bankGroup = t.dataset.group; bankTopic = GROUP[bankGroup].lists[0].id; $("#search").value = ""; renderBank(); return }
   if(t.dataset.detail){ openDetail(t.dataset.detail); return }
@@ -1132,7 +1184,7 @@ function onKey(e){
     if(e.key==="m" || e.key==="M"){ markMastered(queue[0], true); renderStudy(); return }
     if(e.key==="p" || e.key==="P"){ App.speak(queue[0]); return }
   }
-  if(curTab==="quiz" && quiz && quiz.idx<quiz.items.length){
+  if(curTab==="quiz" && quiz && quiz.idx<quiz.items.length && studyActive()){
     if(e.key==="Enter"){
       const q = quiz.items[quiz.idx];
       if(quiz.answered){ e.preventDefault(); nextQ() }
@@ -1193,7 +1245,7 @@ document.addEventListener("keydown", e => { const v = e.target.closest && e.targ
 
 App.routes.vocab = {
   init,
-  leave(){ setFull(false) },
+  leave(){ if(full){ setFull(false); renderPane() } },
   enter(){ buildQueueIfStale(); renderStats(); if(curTab==="study") renderStudy(); if(curTab==="bank") renderBank() }
 };
 let builtDay = today();

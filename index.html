@@ -13,7 +13,7 @@
   // 在样式生效前套用保存的外观和字号，避免打开时先闪一下默认样式
   try{ var s = JSON.parse(localStorage.getItem("toefl.settings.v1")) || {}, t = s.theme; if(s.fontSize === "s" || s.fontSize === "l") document.documentElement.dataset.fs = s.fontSize; if(t === "light" || t === "dark") document.documentElement.dataset.theme = t; }catch(e){}
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261224">
+<link rel="stylesheet" href="assets/style.css?v=20261224b">
 </head>
 <body>
 <div class="boot" id="boot" role="status">
@@ -401,7 +401,7 @@
 <script src="js/lexicon-review-090.js?v=20261127"></script>
 <script src="js/lexicon-review-091.js?v=20261128"></script>
 <script src="js/pronunciation.js?v=20261117-b016"></script>
-<script src="js/vocab.js?v=20261224"></script>
+<script src="js/vocab.js?v=20261224b"></script>
 <script src="js/recorder.js?v=20261028"></script>
 <script src="js/tts.js?v=20261029"></script>
 <script src="js/ielts-qs.js?v=20261101"></script>
@@ -427,7 +427,7 @@
 <script src="js/toefl-exam.js?v=20261224"></script>
 <script src="js/guide.js?v=20261030"></script>
 <script src="js/settings.js?v=20261224"></script>
-<script src="js/beta.js?v=20261224"></script>
+<script src="js/beta.js?v=20261224b"></script>
 <script>App.start();</script>
 </body>
 </html>

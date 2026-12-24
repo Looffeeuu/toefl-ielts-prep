@@ -502,6 +502,7 @@ textarea.transcript{width:100%;min-height:90px;border:1px solid var(--line);bord
 /* ---------- 已掌握按钮、撤销、词汇分析 ---------- */
 .master{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;padding:9px 12px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--muted);font-size:calc(14px*var(--fs))}
 .master:hover{border-color:var(--good);color:var(--good);background:color-mix(in srgb,var(--good) 8%,transparent)}
+.undo-rate{justify-self:center;border:0;background:none;padding:4px 8px;font-size:calc(13px*var(--fs));color:var(--primary)}
 .undo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 14px;margin-bottom:10px;border-radius:10px;background:color-mix(in srgb,var(--good) 12%,var(--surface));font-size:calc(14px*var(--fs))}
 .word-stat{margin:0;padding:8px 12px;border-radius:8px;background:var(--surface-2);font-size:calc(13px*var(--fs));line-height:1.7}
 .vw.lrn{text-decoration:underline solid color-mix(in srgb,var(--warn) 80%,transparent);text-decoration-thickness:2px}
@@ -718,7 +719,7 @@ html.study-full :is(#pane-study,#pane-quiz){position:fixed;left:0;right:0;top:va
 .sf-quiz .opt{min-height:calc(52px*var(--fs));align-items:center}
 .sf-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;height:36px}
 .sf-sub button{background:none;border:0;padding:0 4px;height:36px;font-size:13px;color:var(--muted);white-space:nowrap}
-.sf-sub #undoMaster{overflow:hidden;text-overflow:ellipsis;color:var(--primary)}
+.sf-sub #undoLast{overflow:hidden;text-overflow:ellipsis;color:var(--primary)}
 .sf-body .card{border:0;padding:0;margin:auto 0;min-height:0;animation:none}
 
 /* ---------- 刘海屏和底部横条（添加到主屏幕后全屏显示）：内容避开边缘 ---------- */

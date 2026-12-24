@@ -155,6 +155,7 @@ function srcWords(){
   return store.settings.order==="rand" ? seededShuffle(ws.slice(), store.settings.seed) : ws;
 }
 function buildQueue(){
+  undo = null;
   const T = today();
   const due = Object.entries(store.cards).filter(([w,c]) => BY[w] && c[3]<=T).sort((a,b) => a[1][3]-b[1][3]).map(([w]) => w);
   const left = Math.max(0, store.settings.daily - todayLog().n);
@@ -167,14 +168,16 @@ function buildQueue(){
 function rate(g){
   const w = queue[0]; if(!w) return;
   const was = store.cards[w];
+  const before = was ? was.slice() : null;
   store.cards[w] = schedule(was, g);
-  const L = ensureLog(); if(!was) L.n++; L.r++;
+  const L = ensureLog(), log = { r:1 }; if(!was){ L.n++; log.n = 1 } L.r++;
   // 复习记住率：只算已经学过的词（新词第一次见不算）
-  if(was){ L.rv = (L.rv||0) + 1; if(g>0) L.rk = (L.rk||0) + 1 }
+  if(was){ L.rv = (L.rv||0) + 1; log.rv = 1; if(g>0){ L.rk = (L.rk||0) + 1; log.rk = 1 } }
   if(g===0) bump(store.stats.forgot, w);
   queue.shift();
   if(g===0) queue.splice(Math.min(3, queue.length), 0, w);
-  revealed = false; undo = null; persist(); renderStats(); renderStudy();
+  undo = { w, g, was:before, now:JSON.stringify(store.cards[w]), log, day:keyOf(today()), forgot:g===0 };
+  revealed = false; persist(); renderStats(); renderStudy();
 }
 // 手动标为已掌握：间隔直接设为 60 天，到期时再抽查一次；新词这样跳过不占用当天的新词名额，并补进一个新词
 const MASTER_DAYS = 60;
@@ -182,23 +185,35 @@ let undo = null;
 function markMastered(w, fromQueue){
   const was = store.cards[w], T = today();
   const [r,,e,,l] = was ? was : [0,0,250,0,0];
-  undo = { w, was: was ? was.slice() : null, fromQueue, queue: queue.slice() };
+  undo = { w, was:was ? was.slice() : null, log:{ r:1 }, day:keyOf(T) };
   store.cards[w] = [Math.max(r,1), MASTER_DAYS, e, T+MASTER_DAYS, l, 1];
+  undo.now = JSON.stringify(store.cards[w]);
   const L = ensureLog(); L.r++;
   queue = queue.filter(x => x!==w);
   if(fromQueue && !was){
     const have = new Set(queue), next = srcWords().find(o => !store.cards[o.w] && !have.has(o.w));
-    if(next) queue.push(next.w);
+    if(next){ queue.push(next.w); undo.added = next.w }
   }
   revealed = false; persist(); renderStats();
 }
-function undoMastered(){
-  if(!undo) return;
-  if(undo.was) store.cards[undo.w] = undo.was; else delete store.cards[undo.w];
-  const L = ensureLog(); L.r = Math.max(0, L.r-1);
-  queue = undo.queue; undo = null; revealed = false;
+// 撤销只针对刚才那一步：用增减量还原，不整体覆盖队列和当天记录，免得抹掉中间做的别的事
+// 如果这个词之后又被改过（测验答错、在详情里改状态），就不再提供撤销
+const canUndo = () => !!undo && JSON.stringify(store.cards[undo.w])===undo.now;
+function undoLast(){
+  if(!canUndo()) return;
+  const { w, was, log, day, forgot, added, g } = undo;
+  if(was) store.cards[w] = was; else delete store.cards[w];
+  const L = store.log[day];
+  if(L) Object.keys(log).forEach(k => { L[k] = Math.max(0, (L[k]||0) - log[k]) });
+  if(forgot){ const f = store.stats.forgot; if(f[w]>1) f[w]--; else delete f[w] }
+  queue = [w, ...queue.filter(x => x!==w && x!==added)];
+  undo = null;
+  // 撤销打分后直接停在答案页，可以马上重新打分
+  revealed = g!==undefined; revealedAt = Date.now();
   persist(); renderStats(); renderStudy();
 }
+const RATES = ["不认识","模糊","认识","太简单"];
+const undoText = () => undo.g===undefined ? "已掌握" : RATES[undo.g];
 // 取消已掌握：放回今天的复习
 function unmaster(w){
   const c = store.cards[w]; if(!c) return;
@@ -374,7 +389,7 @@ function renderStudy(){
   if(queue.length && !studyActive()){ box.innerHTML = startCardHTML(); return }
   if(!queue.length){
     const L = todayLog(), left = srcWords().filter(o => !store.cards[o.w]).length;
-    box.innerHTML = `${full ? sfBar() + '<div class="sf-body">' : ""}${undo ? `<div class="undo-bar">已把 <b>${esc(undo.w)}</b> 标为已掌握。<button class="btn-ghost" id="undoMaster">撤销</button></div>` : ""}<div class="card done">
+    box.innerHTML = `${full ? sfBar() + '<div class="sf-body">' : ""}${canUndo() ? `<div class="undo-bar">上一个词 <b>${esc(undo.w)}</b>：${undoText()}<button class="btn-ghost" id="undoLast">撤销</button></div>` : ""}<div class="card done">
       <p class="section-label">今日任务</p>
       <h3>${L.r ? "今天的复习和新词都完成了" : "现在没有要复习的单词"}</h3>
       <p class="note" style="margin:0">今天共复习 ${L.r} 次，新学 ${L.n} 个词。${left ? `本轮词库还剩 ${left} 个新词。` : "本轮词库的新词已经全部学过，可以在左边「本轮词库」里换一批。"}</p>
@@ -384,9 +399,9 @@ function renderStudy(){
   }
   const o = BY[queue[0]], c = store.cards[o.w];
   const kind = !c ? ["new","新词"] : c[0]===0 ? ["learn","重学"] : ["learn","复习"];
-  const undoBar = undo ? `<div class="undo-bar">已把 <b>${esc(undo.w)}</b> 标为已掌握，${MASTER_DAYS} 天后抽查一次。<button class="btn-ghost" id="undoMaster">撤销</button></div>` : "";
+  const undoBar = canUndo() && undo.g===undefined ? `<div class="undo-bar">已把 <b>${esc(undo.w)}</b> 标为已掌握，${MASTER_DAYS} 天后抽查一次。<button class="btn-ghost" id="undoLast">撤销</button></div>` : "";
   const prev = [0,1,2,3].map(g => g===0 ? "1 分钟内" : ivLabel(schedule(c,g)[1]));
-  const rates = `<div class="rates">${["不认识","模糊","认识","太简单"].map((t,g) => `<button class="rate" data-g="${g}"><b>${t}<kbd>${g+1}</kbd></b><span>${prev[g]}<i>后再见</i></span></button>`).join("")}</div>`;
+  const rates = `<div class="rates">${RATES.map((t,g) => `<button class="rate" data-g="${g}"><b>${t}<kbd>${g+1}</kbd></b><span>${prev[g]}<i>后再见</i></span></button>`).join("")}</div>`;
   if(full) box.innerHTML = `${sfBar()}
     <div class="sf-body">
       <div class="meta"><span class="chip ${kind[0]}">${kind[1]}</span>${o.basic ? `<span class="chip">${BASIC[o.basic]}</span>` : ""}<span>${esc(listName(o))}</span></div>
@@ -396,7 +411,7 @@ function renderStudy(){
     </div>
     <div class="sf-foot">
       ${revealed ? rates : `<button class="reveal" id="revealBtn">先回想意思，再看答案</button>`}
-      <div class="sf-sub"><button id="masterBtn">已经掌握，不用再背</button>${undo ? `<button id="undoMaster">撤销掌握 ${esc(undo.w)}</button>` : ""}</div>
+      <div class="sf-sub"><button id="masterBtn">已经掌握，不用再背</button>${canUndo() ? `<button id="undoLast">撤销「${undoText()}」${esc(undo.w)}</button>` : ""}</div>
     </div>`;
   else box.innerHTML = `${undoBar}<div class="card">
     <div class="meta"><span class="chip ${kind[0]}">${kind[1]}</span><span>${esc(listName(o))}</span>${o.basic ? `<span class="chip">${BASIC[o.basic]}</span>` : ""}<span class="left">剩余 ${queue.length}</span></div>
@@ -408,6 +423,7 @@ function renderStudy(){
       : `<button class="reveal" id="revealBtn">先回想意思，再看答案<kbd>空格</kbd></button>`}
       <div class="hint">${revealed ? "按 1–4 打分，按 P 发音" : "想不起来也没关系，翻开后选「不认识」，它会很快再出现"}</div>
       <button class="master" id="masterBtn" title="确定已经掌握的词不用再按间隔重复去背，${MASTER_DAYS} 天后抽查一次">这个词我已经掌握了，不用再背<kbd>M</kbd></button>
+      ${canUndo() && undo.g!==undefined ? `<button class="undo-rate" id="undoLast">撤销上一次打分：${esc(undo.w)} · ${undoText()}<kbd>Z</kbd></button>` : ""}
     </div>
   </div>`;
   if(store.settings.auto && interacted && !revealed && lastSpoken!==o.w){ lastSpoken = o.w; App.speak(o.w) }
@@ -415,6 +431,18 @@ function renderStudy(){
 
 /* ---------- 测验 ---------- */
 let quizMode = "cn", quiz = null;
+// 没做完的测验存在本机，刷新或关掉页面后可以接着做；超过 3 天的不再恢复
+const QUIZ_KEY = "toefl.quiz.v1", QUIZ_KEEP = 3*DAY;
+const dropQuiz = () => { quiz = null; try{ localStorage.removeItem(QUIZ_KEY) }catch(e){} };
+const saveQuiz = () => App.store.set(QUIZ_KEY, Object.assign({}, quiz, { at:Date.now(), items:quiz.items.map(q => Object.assign({}, q, { o:q.o.w })) }));
+// 题目要用例句，所以等词条详情加载完再恢复
+function restoreQuiz(){
+  const s = quiz ? null : App.store.get(QUIZ_KEY, null); if(!s) return;
+  if(!MODES[s.mode] || !Array.isArray(s.items) || !(s.idx<s.items.length) || Date.now()-s.at>QUIZ_KEEP || !s.items.every(q => BY[q.o])){ dropQuiz(); return }
+  quiz = Object.assign(s, { items:s.items.map(q => Object.assign(q, { o:BY[q.o] })) });
+  quizMode = quiz.mode;
+  if(curTab==="quiz") renderQuiz();
+}
 const MODES = { cn:["看词选义","英文单词，选正确的中文释义"], syn:["同义替换","托福阅读词汇题：closest in meaning to"], spell:["听写拼写","看中文和例句，拼出单词"] };
 function pool(scope){ if(scope==="seen") return WORDS.filter(o => store.cards[o.w]); return wordsOf(scope) }
 function makeQ(o, mode){
@@ -513,8 +541,9 @@ function nextQ(){ if(!quiz || !quiz.answered) return; quiz.idx++; quiz.answered 
 let answeredAt = 0, quizShown = null;
 function renderQuiz(){
   const box = $("#pane-quiz"), over = quiz.idx>=quiz.items.length;
+  if(over){ try{ localStorage.removeItem(QUIZ_KEY) }catch(e){} } else saveQuiz();
   if(!studyActive()){
-    if(over){ quiz = null; renderQuizSetup(); return }
+    if(over){ dropQuiz(); renderQuizSetup(); return }
     box.innerHTML = `<div class="card done start-card">
       <p class="section-label" style="margin:0">${MODES[quiz.mode][0]}</p>
       <h3>测验做到第 ${quiz.idx+1} 题，共 ${quiz.items.length} 题</h3>
@@ -960,7 +989,7 @@ function loadDetail(){
     PRON_REVIEWS = App.readLexiconDetail(window.LEX_DETAIL, WORDS);
     window.LEX_DETAIL = null; detail = "ready";
     customWords().forEach(o => { const p = PRON_REVIEWS[o.w.toLowerCase()]; if(p) o.pronunciationReview = p });
-    refreshDetail();
+    refreshDetail(); restoreQuiz();
   }, () => {
     if(detailTries++<1) return loadDetail();
     detail = "failed"; refreshDetail();
@@ -1019,6 +1048,8 @@ function init(){
 
 function onClick(e){
   interacted = true;
+  // 手机全屏背词时，点卡片空白处也能翻答案
+  if(full && curTab==="study" && !revealed && queue.length && e.target.closest(".sf-body") && !e.target.closest("button,a") && !String(getSelection())){ reveal(); return }
   const t = e.target.closest("button,tr[data-detail]"); if(!t || !t.closest("#view-vocab,#overlay")) return;
   if(t.dataset.speak){ App.speak(t.dataset.speak); return }
   if(t.dataset.lexretry!==undefined){ loadDetail(); return }
@@ -1040,7 +1071,7 @@ function onClick(e){
   if(t.id==="spellForgot"){ answer(null, true); return }
   if(t.id==="qNext"){ if(full && Date.now()-answeredAt<350) return; nextQ(); return }   // 「确认」和「下一题」在同一位置，防止连点跳过解析
   if(t.id==="qAgain"){ const scope = quiz.scope; quizMode = quiz.mode; quiz = null; renderQuizSetup(); $("#qScope").value = scope; startQuiz(); return }
-  if(t.id==="qBack"){ quiz = null; if(full) exitFull(); else renderQuizSetup(); return }
+  if(t.id==="qBack"){ dropQuiz(); if(full) exitFull(); else renderQuizSetup(); return }
   if(t.dataset.topic){ bankTopic = t.dataset.topic; $("#search").value = ""; renderBank(); return }
   if(t.dataset.group){ bankGroup = t.dataset.group; bankTopic = GROUP[bankGroup].lists[0].id; $("#search").value = ""; renderBank(); return }
   if(t.dataset.detail){ openDetail(t.dataset.detail); return }
@@ -1070,12 +1101,12 @@ function onClick(e){
   if(t.id==="reshuffle"){ store.settings.seed = Math.floor(Math.random()*1e9); sourceChanged(); t.textContent = "已重新打乱"; setTimeout(() => { t.textContent = "重新打乱" }, 1500); return }
   if(t.id==="addQueue"){ queue.splice(Math.min(1, queue.length), 0, openWord); renderStudy(); openDetail(openWord); return }
   if(t.id==="masterBtn"){ markMastered(queue[0], true); renderStudy(); return }
-  if(t.id==="undoMaster"){ undoMastered(); return }
+  if(t.id==="undoLast"){ undoLast(); return }
   if(t.id==="masterDetail"){ markMastered(openWord, false); undo = null; renderStudy(); openDetail(openWord); if(curTab==="bank") renderBank(); if(curTab==="stats") renderAnalysis(); return }
   if(t.id==="unmaster"){ unmaster(openWord); renderStudy(); openDetail(openWord); if(curTab==="bank") renderBank(); if(curTab==="stats") renderAnalysis(); return }
   if(t.dataset.review){ reviewWords(t.dataset.review.split("\n")); return }
   if(t.id==="resetBtn"){
-    if(t.dataset.armed){ store = Object.assign(blank(), { settings:store.settings, custom:store.custom }); buildQueue(); persist(); quiz = null; renderAll(); t.textContent = "清空背词记录"; delete t.dataset.armed; return }
+    if(t.dataset.armed){ store = Object.assign(blank(), { settings:store.settings, custom:store.custom }); buildQueue(); persist(); dropQuiz(); renderAll(); t.textContent = "清空背词记录"; delete t.dataset.armed; return }
     t.dataset.armed = "1"; t.textContent = "再点一次，确认清空全部背词进度";
     setTimeout(() => { if(t.dataset.armed){ delete t.dataset.armed; t.textContent = "清空背词记录" } }, 4000);
   }
@@ -1088,6 +1119,7 @@ function onKey(e){
   if(e.target.matches && e.target.matches("tr[data-detail]") && e.key==="Enter"){ openDetail(e.target.dataset.detail); return }
   const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName||"");
   if(e.ctrlKey || e.metaKey || e.altKey) return;
+  if(curTab==="study" && !typing && (e.key==="z" || e.key==="Z") && studyActive() && canUndo()){ undoLast(); return }
   if(curTab==="study" && !typing && queue.length && studyActive()){
     if(e.code==="Space" && !revealed){ e.preventDefault(); reveal(); return }
     if(revealed && /^[1-4]$/.test(e.key)){ rate(+e.key-1); return }

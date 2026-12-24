@@ -1,7 +1,7 @@
 // node tools/build_lexicon.js          合并词库源文件，生成 js/lex-core.js、js/lex-detail.js，并更新 index.html 里的版本号
 // node tools/build_lexicon.js --check  只检查生成的文件是不是最新的
 // 生成后用网页的读取代码（js/lexicon.js）读回来，和合并结果逐词比对，不一致就报错。
-const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), assert = require('assert/strict');
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert/strict');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
 const ctx = { window:{}, App:{} }; vm.createContext(ctx);
@@ -65,18 +65,13 @@ const shape = gs => plain([...gs].map(g => [g.id, g.name, g.note, g.exam, [...g.
 assert.deepEqual(shape(N.GROUPS), shape(GROUPS));
 Object.values(PRON_REVIEWS).filter(r => !BY[r.w]).forEach(r => assert.deepEqual(plain(reading(more[r.w])), plain(reading(r))));
 
-let html = read('index.html');
-for(const [f,s] of Object.entries(out)){
-  const v = crypto.createHash('sha1').update(s).digest('hex').slice(0,10), re = new RegExp(f.replace(/[.]/g,'\\.') + '\\?v=[^"]*');
-  assert(re.test(html), `index.html 里没有引用 ${f}`);
-  html = html.replace(re, `${f}?v=${v}`);
-}
+const stamp = require('./stamp_versions.js');
 if(process.argv.includes('--check')){
   for(const [f,s] of Object.entries(out)) assert(fs.existsSync(path.join(root,f)) && read(f)===s, `${f} 不是最新的，请运行 node tools/build_lexicon.js`);
-  assert.equal(read('index.html'), html, 'index.html 里的词库版本号不是最新的，请运行 node tools/build_lexicon.js');
+  assert.equal(stamp(read('index.html')), read('index.html'), 'index.html 里的版本号不是最新的，请运行 node tools/build_lexicon.js');
 }else{
   for(const [f,s] of Object.entries(out)) fs.writeFileSync(path.join(root,f), s);
-  fs.writeFileSync(path.join(root,'index.html'), html);
+  fs.writeFileSync(path.join(root,'index.html'), stamp(read('index.html')));
 }
 const gz = s => Math.round(require('zlib').gzipSync(s).length/1024);
 console.log(`${WORDS.length} 词，逐词比对一致；压缩后基础 ${gz(out['js/lex-core.js'])} KB，详情 ${gz(out['js/lex-detail.js'])} KB`);

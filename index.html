@@ -2,18 +2,24 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>托福雅思备考工作台</title>
 <meta name="description" content="托福新版（2026）与雅思备考：雅思词库、导入自定义词表、间隔重复背词汇、听后复述与模拟面试口语练习、三种新题型阅读与自适应模拟、四种听力题型、写作练习。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="托福雅思">
+<meta name="theme-color" content="#eef3f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1518" media="(prefers-color-scheme: dark)">
 <script>
   // 在样式生效前套用保存的外观和字号，避免打开时先闪一下默认样式
   try{ var s = JSON.parse(localStorage.getItem("toefl.settings.v1")) || {}, t = s.theme; if(s.fontSize === "s" || s.fontSize === "l") document.documentElement.dataset.fs = s.fontSize; if(t === "light" || t === "dark") document.documentElement.dataset.theme = t; }catch(e){}
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261224b">
+<link rel="stylesheet" href="assets/style.css?v=100794c8a0">
 </head>
 <body>
 <div class="boot" id="boot" role="status">
@@ -227,6 +233,8 @@
         <div class="row"><button class="btn" id="apiSave">保存</button><button class="btn alt" id="apiTest">测试连接</button><span class="note" id="apiMsg"></span></div>
       </section>
 
+      <section class="panel" id="offlinePanel"></section>
+
       <section class="panel" id="betaPanel"></section>
 
       <section class="panel">
@@ -245,44 +253,46 @@
 <div class="overlay" id="overlay" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
 <!-- 先加载：框架、合并好的词库基础数据和背单词。词库源文件清单在 tools/lexicon/sources.html -->
-<script src="js/core.js?v=20261224c"></script>
-<script src="js/wordlist-io.js?v=20261027"></script>
-<script src="js/word-parts.js?v=20261107"></script>
-<script src="js/pronunciation.js?v=20261117-b016"></script>
-<script src="js/lexicon.js?v=20261224c"></script>
+<script src="js/core.js?v=f79b78fa37"></script>
+<script src="js/wordlist-io.js?v=c2346c8813"></script>
+<script src="js/word-parts.js?v=5bf6325946"></script>
+<script src="js/pronunciation.js?v=ee5aa22656"></script>
+<script src="js/lexicon.js?v=33cfd29949"></script>
 <script src="js/lex-core.js?v=035ffe98b9"></script>
-<script src="js/vocab.js?v=20261224c"></script>
-<script src="js/beta.js?v=20261224c"></script>
+<script src="js/vocab.js?v=e8384296a6"></script>
+<script src="js/offline.js?v=51575633b3"></script>
+<script src="js/beta.js?v=42deee62f9"></script>
 <script>
 // 页面打开后再加载：词条详情，以及其他模块（按顺序执行）
 App.files = {
+  dict:"js/dict-lookup.js?v=6e91fcb10b",
   detail:"js/lex-detail.js?v=c375af4581",
   modules:[
-    "js/recorder.js?v=20261028",
-    "js/tts.js?v=20261029",
-    "js/ielts-qs.js?v=20261101",
-    "js/speaking-data.js?v=20261027",
-    "js/speaking.js?v=20261224",
-    "js/ielts-speaking-data.js?v=20261028",
-    "js/ielts-speaking.js?v=20261224",
-    "js/ielts-reading-data.js?v=20261029",
-    "js/ielts-reading.js?v=20261224",
-    "js/ielts-listening-data.js?v=20261029",
-    "js/ielts-listening.js?v=20261104",
-    "js/ielts-writing-data.js?v=20261030d",
-    "js/ielts-writing.js?v=20261104",
-    "js/ielts-exam.js?v=20261105",
-    "js/cambridge.js?v=20261224",
-    "js/reading-data.js?v=20261027",
-    "js/reading.js?v=20261224",
-    "js/listening-data.js?v=20261027",
-    "js/listening.js?v=20261224",
-    "js/writing-data.js?v=20261027",
-    "js/sentence-gen.js?v=20261109",
-    "js/writing.js?v=20261224",
-    "js/toefl-exam.js?v=20261224",
-    "js/guide.js?v=20261030",
-    "js/settings.js?v=20261224c"
+    "js/recorder.js?v=62e8c9117b",
+    "js/tts.js?v=56c9a2f3e8",
+    "js/ielts-qs.js?v=b5b23f8234",
+    "js/speaking-data.js?v=1bbe7b2c3a",
+    "js/speaking.js?v=0e98c9d06e",
+    "js/ielts-speaking-data.js?v=d9586b0cd5",
+    "js/ielts-speaking.js?v=aa98afee0b",
+    "js/ielts-reading-data.js?v=e0aa6e2a93",
+    "js/ielts-reading.js?v=be89df55e9",
+    "js/ielts-listening-data.js?v=f9de8a3f63",
+    "js/ielts-listening.js?v=d34e6950bc",
+    "js/ielts-writing-data.js?v=6e543dd27d",
+    "js/ielts-writing.js?v=b9d35f6c5b",
+    "js/ielts-exam.js?v=b57f7b2cbc",
+    "js/cambridge.js?v=9dcff7e7ae",
+    "js/reading-data.js?v=bdfe345a3c",
+    "js/reading.js?v=0bbda73d59",
+    "js/listening-data.js?v=c9424fad36",
+    "js/listening.js?v=da6b9c4131",
+    "js/writing-data.js?v=a84f48d8d1",
+    "js/sentence-gen.js?v=a5b4af98f5",
+    "js/writing.js?v=281b2939f8",
+    "js/toefl-exam.js?v=1e7390bebd",
+    "js/guide.js?v=e696e7717d",
+    "js/settings.js?v=58314f71c8"
   ]
 };
 App.start();

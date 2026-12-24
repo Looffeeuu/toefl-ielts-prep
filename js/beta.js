@@ -3,7 +3,7 @@
 const { $, esc } = App;
 
 // 发布新版本时改这里；反馈时会附上版本号，方便对照是哪一版的问题
-App.VERSION = "2026.12.24c";
+App.VERSION = "2026.12.24d";
 // 内测反馈链接（问卷、邮箱 mailto: 等）。留空时只提供「复制问题信息」，由测试者粘贴到微信发给邀请人
 App.FEEDBACK_URL = "";
 
@@ -65,6 +65,7 @@ function notices(){
   const out = [];
   if(App.inApp && !sessionClosed.has("inapp")) out.push({ id:"inapp", tone:"warn",
     html:`你正在<b>${App.inApp}</b>里打开本站。应用内置的浏览器不支持朗读和录音，听力、口语练习用不了，清理缓存时学习记录也可能丢失。请点右上角的「…」，选择<b>在浏览器中打开</b>；推荐用电脑上的 Edge 浏览器。` });
+  if(App.updateReady && !sessionClosed.has("update")) out.push({ id:"update", tone:"info", html:"新版本已经下载好，刷新后就能使用。学习记录不受影响。", actions:'<button class="btn" data-update>刷新</button>' });
   const now = Date.now(), last = App.settings.lastBackup || App.settings.firstSeen || now;
   if(hasData() && now - last > BACKUP_DAYS*DAY && now > (App.settings.backupSnooze || 0) && !sessionClosed.has("backup")){
     const days = Math.floor((now - last)/DAY);

@@ -70,7 +70,7 @@ IO.readFile = file => file.arrayBuffer().then(buf => {
 let dictP = null;
 IO.loadDict = () => dictP || (dictP = new Promise((resolve, reject) => {
   const s = document.createElement("script");
-  s.src = "js/dict-lookup.js";
+  s.src = App.files.dict;
   s.onload = () => {
     const map = new Map();
     (window.DICT_LOOKUP || "").split("\n").forEach(l => { const [w,ph,pos,cn] = l.split("\t"); if(w && !map.has(w.toLowerCase())) map.set(w.toLowerCase(), { w, ph, pos, cn }) });

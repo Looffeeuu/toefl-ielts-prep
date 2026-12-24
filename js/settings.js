@@ -22,14 +22,25 @@ function exportData(){
   const settings = Object.assign({}, App.settings); delete settings.apiKey;
   const payload = { app:"toefl-prep", version:1, exportedAt:new Date().toISOString(), vocab:App.vocabData(), speaking:App.speakingData(), reading:App.readingData(), listening:App.listeningData(), ieltsSpeaking:App.ieltsSpeakingData(), ieltsReading:App.ieltsReadingData(), ieltsListening:App.ieltsListeningData(), ieltsWriting:App.ieltsWritingData(), exam:App.examData(), ieltsExam:App.ieltsExamData(), cambridge:App.cambridgeData(), writing:App.writingData(), settings };
   const blob = new Blob([JSON.stringify(payload, null, 1)], { type:"application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `toefl-ielts-prep-backup-${new Date().toISOString().slice(0,10)}.json`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  $("#dataMsg").textContent = "已导出。";
-  App.settings.lastBackup = Date.now(); App.saveSettings();
-  if(App.renderNotices) App.renderNotices();
+  const name = `toefl-ielts-prep-backup-${new Date().toISOString().slice(0,10)}.json`;
+  const done = () => {
+    $("#dataMsg").textContent = "已导出。";
+    App.settings.lastBackup = Date.now(); App.saveSettings();
+    if(App.renderNotices) App.renderNotices();
+  };
+  const download = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    done();
+  };
+  // iPhone 主屏幕版没有下载管理，改用系统分享面板（选「存储到文件」）；取消分享就不算导出
+  if(App.iOS && App.standalone && window.File && navigator.canShare){
+    const file = new File([blob], name, { type:"application/json" });
+    if(navigator.canShare({ files:[file] })){ navigator.share({ files:[file] }).then(done, e => { if(e.name!=="AbortError") download() }); return }
+  }
+  download();
 }
 App.exportData = exportData;
 function importData(file){

@@ -136,7 +136,9 @@ App.loadScript = src => new Promise((ok, no) => {
   document.head.appendChild(s);
 });
 // 其他模块只加载一次；全部就绪后再初始化，因为它们之间会互相引用
-let modules = null, modulesFailed = false;
+let modules = null, loaded;
+App.whenLoaded = new Promise(ok => { loaded = ok });   // 后台加载结束（不论成败）
+let modulesFailed = false;
 App.loadModules = () => modules || (modules = Promise.all(App.files.modules.map(App.loadScript)).then(() => {
   Object.entries(App.routes).forEach(([k,r]) => { if(k!=="vocab" && r.init) r.init() });
   App.modulesReady = true;
@@ -206,6 +208,9 @@ App.setTheme = t => {
   const b = App.$("#themeBtn");
   if(b){ b.innerHTML = THEMES[t][1] + `<span>${THEMES[t][0]}</span>`; b.title = `外观：${THEMES[t][0]}（点击切换）` }
   const sel = App.$("#themeSel"); if(sel) sel.value = t;
+  // 手机状态栏颜色跟着外观走
+  const dark = t==="dark" || (t==="auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  App.$$('meta[name="theme-color"]').forEach((m,i) => { m.content = t==="auto" ? ["#eef3f2","#0d1518"][i] : dark ? "#0d1518" : "#eef3f2" });
 };
 
 /* ---------- 字号：小 / 中 / 大 ---------- */
@@ -233,6 +238,6 @@ App.start = () => {
   const boot = document.getElementById("boot"); if(boot) boot.remove();
   App.onStart.forEach(f => { try{ f() }catch(e){ console.error(e) } });
   // 正在看词汇页时先补词条详情，再加载其他模块；直接打开其他页面时上面的 go() 已经开始加载模块
-  App.loadDetail().then(App.loadModules).catch(() => {});
+  App.loadDetail().then(App.loadModules).catch(() => {}).then(loaded);
 };
 })();

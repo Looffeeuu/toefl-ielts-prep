@@ -129,7 +129,7 @@ function head(){
 }
 const examiner = (title, sub) => `<div class="interviewer"><div class="avatar">E</div><div><b>${title}</b><div class="note">${sub || ""}</div></div></div>`;
 function phaseSay(text){
-  view(`<div class="stage">${head()}<div class="phase">${examiner("Examiner", "考官正在说话…")}${data.settings.showText ? `<p class="question" style="font-size:18px">${esc(text)}</p>` : ""}</div></div>`);
+  view(`<div class="stage">${head()}<div class="phase">${examiner("Examiner", "考官正在说话…")}${data.settings.showText ? `<p class="question" style="font-size:calc(18px*var(--fs))">${esc(text)}</p>` : ""}</div></div>`);
 }
 function phaseAsk(st){
   view(`<div class="stage">${head()}<div class="phase">${examiner("Examiner", data.settings.showText ? "" : "题目只有声音，认真听")}${data.settings.showText ? `<p class="question">${esc(st.text)}</p>` : ""}<div class="label">考官正在提问…</div></div></div>`);
@@ -149,7 +149,7 @@ function recUI(max){
 }
 function phaseRecord(st){
   view(`<div class="stage">${head()}<div class="phase rec">
-    ${data.settings.showText ? `<p class="question" style="font-size:19px">${esc(st.text)}</p>` : ""}
+    ${data.settings.showText ? `<p class="question" style="font-size:calc(19px*var(--fs))">${esc(st.text)}</p>` : ""}
     ${recHTML(st.max)}
     <div class="note">${st.part===1 ? "说 2–4 句就可以" : st.part===3 ? "观点 → 理由 → 例子" : "简短回答即可"}</div>
     <button class="btn alt" data-stop>说完了（空格）</button>

@@ -230,7 +230,7 @@ function writingScreenHTML(){
   const kind = s.part, it = s[kind], text = s.texts[kind];
   const prompt = kind==="email"
     ? `<div class="doc"><div class="doc-kind">Write an Email</div><div class="ptext"><p>${esc(it.scenario)}</p><p><b>In your email, do the following:</b></p><ul class="wbul">${it.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul><p class="note">Write as much as you can and in complete sentences.</p></div></div>`
-    : `<div class="ptext"><p class="note" style="font-family:var(--f-ui);font-size:14px">Your professor is teaching a class on ${esc(it.topic.toLowerCase())}. Write a post responding to the professor's question. An effective response will contain at least 100 words.</p></div>
+    : `<div class="ptext"><p class="note" style="font-family:var(--f-ui);font-size:calc(14px*var(--fs))">Your professor is teaching a class on ${esc(it.topic.toLowerCase())}. Write a post responding to the professor's question. An effective response will contain at least 100 words.</p></div>
        <div class="post prof"><div class="who">${esc(it.professor.name)}</div><p>${esc(it.professor.post)}</p></div>${it.students.map(st => `<div class="post"><div class="who">${esc(st.name)}</div><p>${esc(st.post)}</p></div>`).join("")}`;
   const n = WK.wordsOf(text).length;
   return `<div class="xm-split"><article class="xm-pane">${prompt}</article><section class="xm-pane">

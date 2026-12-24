@@ -50,7 +50,7 @@ function importData(file){
       if(d.ieltsExam) App.loadIeltsExamData(d.ieltsExam);
       if(d.cambridge) App.loadCambridgeData(d.cambridge);
       if(d.writing) App.loadWritingData(d.writing);
-      if(d.settings){ Object.assign(App.settings, d.settings, { apiKey:App.settings.apiKey }); App.saveSettings(); renderVoices(); App.setTheme(App.settings.theme) }
+      if(d.settings){ Object.assign(App.settings, d.settings, { apiKey:App.settings.apiKey }); App.saveSettings(); renderVoices(); App.setTheme(App.settings.theme); App.setFontSize(App.settings.fontSize) }
       $("#dataMsg").textContent = "导入完成，进度已恢复。";
     }catch(e){ $("#dataMsg").textContent = "导入失败：" + (e.message || "文件格式不对"); }
   };

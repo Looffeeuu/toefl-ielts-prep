@@ -188,9 +188,22 @@ App.setTheme = t => {
   const sel = App.$("#themeSel"); if(sel) sel.value = t;
 };
 
+/* ---------- 字号：小 / 中 / 大 ---------- */
+const FONT_SIZES = { s:"小", m:"中", l:"大" };
+App.setFontSize = f => {
+  if(!FONT_SIZES[f]) f = "m";
+  App.settings.fontSize = f; App.saveSettings();
+  if(f==="m") delete document.documentElement.dataset.fs; else document.documentElement.dataset.fs = f;
+  App.$$("[data-setfs]").forEach(b => b.setAttribute("aria-pressed", b.dataset.setfs===f));
+};
+App.fontPickHTML = () => `<span class="fs-pick" role="group" aria-label="字体大小">${Object.entries(FONT_SIZES).map(([k,t]) => `<button type="button" data-setfs="${k}" aria-pressed="${k===(App.settings.fontSize || "m")}">${t}</button>`).join("")}</span>`;
+document.addEventListener("click", e => { const b = e.target.closest("[data-setfs]"); if(b) App.setFontSize(b.dataset.setfs) });
+
 App.onStart = App.onStart || [];
 App.start = () => {
   App.setTheme(App.settings.theme || "auto");
+  App.$("#fsPick").innerHTML = App.fontPickHTML();
+  App.setFontSize(App.settings.fontSize || "m");
   App.$("#themeBtn").addEventListener("click", () => { const order = ["auto","light","dark"]; App.setTheme(order[(order.indexOf(App.settings.theme || "auto") + 1) % 3]) });
   App.$("#themeSel").addEventListener("change", e => App.setTheme(e.target.value));
   Object.values(App.routes).forEach(r => r.init && r.init());

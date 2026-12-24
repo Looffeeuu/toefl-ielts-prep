@@ -447,30 +447,75 @@ function examplesHTML(o){
   const re = hlRe(o.w);
   return `<div class="exs">${o.exs.map(e => `<p class="ex">${e.pos ? `<span class="ex-pos">${esc(e.pos)}</span>` : ""}${esc(e.text).replace(re, "<mark>$1</mark>")}</p>`).join("")}</div>`;
 }
+// 手机上全屏背词：顶栏和底部按钮固定，中间内容单独滚动，换词时回到顶部。电脑上仍用普通卡片
+const phoneMQ = matchMedia("(max-width:880px),(pointer:coarse) and (max-height:500px)");
+let full = false, fullScrollY = 0, revealedAt = 0;
+function setFull(on){
+  if(on===full) return;
+  if(on) fullScrollY = window.scrollY;
+  full = on;
+  document.documentElement.classList.toggle("study-full", on);
+  if(!on) window.scrollTo(0, fullScrollY);
+}
+// 进入时加一条历史记录，手机的返回键 / 返回手势就是退出背词，而不是离开网站
+function enterFull(){
+  setFull(true);
+  if(!(history.state && history.state.studyFull)) history.pushState({ studyFull:1 }, "");
+  renderStudy();
+}
+function exitFull(){
+  setFull(false); renderStudy();
+  if(history.state && history.state.studyFull) history.back();
+}
+const studyActive = () => full || !phoneMQ.matches;
+function reveal(){ revealed = true; revealedAt = Date.now(); renderStudy() }
+const sfBar = () => `<div class="sf-bar"><button class="sf-exit" id="sfExit">退出</button><span class="sf-left">${queue.length ? `剩余 ${queue.length}` : ""}</span>${App.fontPickHTML()}</div>`;
+function startCardHTML(){
+  const L = todayLog();
+  return `<div class="card done start-card">
+    <p class="section-label" style="margin:0">今日任务</p>
+    <h3>${queue.length} 个单词待背</h3>
+    <p class="note" style="margin:0">${L.r ? `今天已复习 ${L.r} 次，新学 ${L.n} 个词。` : ""}全屏背词，随时可以退出，已经背过的都会保存。</p>
+    <button class="btn" id="sfStart">${L.r ? "继续背单词" : "开始背单词"}</button>
+  </div>`;
+}
 function renderStudy(){
   const box = $("#pane-study");
   $("#tabQ").textContent = queue.length ? queue.length : "";
+  if(queue.length && !studyActive()){ box.innerHTML = startCardHTML(); return }
   if(!queue.length){
     const L = todayLog(), left = srcWords().filter(o => !store.cards[o.w]).length;
-    box.innerHTML = `${undo ? `<div class="undo-bar">已把 <b>${esc(undo.w)}</b> 标为已掌握。<button class="btn-ghost" id="undoMaster">撤销</button></div>` : ""}<div class="card done">
+    box.innerHTML = `${full ? sfBar() + '<div class="sf-body">' : ""}${undo ? `<div class="undo-bar">已把 <b>${esc(undo.w)}</b> 标为已掌握。<button class="btn-ghost" id="undoMaster">撤销</button></div>` : ""}<div class="card done">
       <p class="section-label">今日任务</p>
       <h3>${L.r ? "今天的复习和新词都完成了" : "现在没有要复习的单词"}</h3>
       <p class="note" style="margin:0">今天共复习 ${L.r} 次，新学 ${L.n} 个词。${left ? `本轮词库还剩 ${left} 个新词。` : "本轮词库的新词已经全部学过，可以在左边「本轮词库」里换一批。"}</p>
       <div class="row">${left ? '<button class="btn" data-more="10">再学 10 个新词</button>' : ""}<button class="btn alt" data-goto="quiz">去做个测验</button></div>
-    </div>`;
+    </div>${full ? "</div>" : ""}`;
     return;
   }
   const o = BY[queue[0]], c = store.cards[o.w];
   const kind = !c ? ["new","新词"] : c[0]===0 ? ["learn","重学"] : ["learn","复习"];
   const undoBar = undo ? `<div class="undo-bar">已把 <b>${esc(undo.w)}</b> 标为已掌握，${MASTER_DAYS} 天后抽查一次。<button class="btn-ghost" id="undoMaster">撤销</button></div>` : "";
   const prev = [0,1,2,3].map(g => g===0 ? "1 分钟内" : ivLabel(schedule(c,g)[1]));
-  box.innerHTML = `${undoBar}<div class="card">
+  const rates = `<div class="rates">${["不认识","模糊","认识","太简单"].map((t,g) => `<button class="rate" data-g="${g}"><b>${t}<kbd>${g+1}</kbd></b><span>${prev[g]}<i>后再见</i></span></button>`).join("")}</div>`;
+  if(full) box.innerHTML = `${sfBar()}
+    <div class="sf-body">
+      <div class="meta"><span class="chip ${kind[0]}">${kind[1]}</span>${o.basic ? `<span class="chip">${BASIC[o.basic]}</span>` : ""}<span>${esc(listName(o))}</span></div>
+      <div class="head"><span class="headword">${esc(o.w)}</span><span class="pos">${esc(o.pos)}</span>${speakBtn(o.w)}</div>
+      ${phHTML(o, revealed)}${irrHTML(o)}${partsHTML(o, revealed)}
+      ${revealed ? `<div class="back">${backHTML(o)}</div>` : ""}
+    </div>
+    <div class="sf-foot">
+      ${revealed ? rates : `<button class="reveal" id="revealBtn">先回想意思，再看答案</button>`}
+      <div class="sf-sub"><button id="masterBtn">已经掌握，不用再背</button>${undo ? `<button id="undoMaster">撤销掌握 ${esc(undo.w)}</button>` : ""}</div>
+    </div>`;
+  else box.innerHTML = `${undoBar}<div class="card">
     <div class="meta"><span class="chip ${kind[0]}">${kind[1]}</span><span>${esc(listName(o))}</span>${o.basic ? `<span class="chip">${BASIC[o.basic]}</span>` : ""}<span class="left">剩余 ${queue.length}</span></div>
     <div class="head"><span class="headword">${esc(o.w)}</span><span class="pos">${esc(o.pos)}</span>${speakBtn(o.w)}${partsHTML(o, revealed)}</div>
     ${phHTML(o, revealed)}${irrHTML(o)}
     ${revealed ? `<div class="back">${backHTML(o)}</div>` : ""}
     <div class="actions">
-      ${revealed ? `<div class="rates">${["不认识","模糊","认识","太简单"].map((t,g) => `<button class="rate" data-g="${g}"><b>${t}<kbd>${g+1}</kbd></b><span>${prev[g]}后再见</span></button>`).join("")}</div>`
+      ${revealed ? rates
       : `<button class="reveal" id="revealBtn">先回想意思，再看答案<kbd>空格</kbd></button>`}
       <div class="hint">${revealed ? "按 1–4 打分，按 P 发音" : "想不起来也没关系，翻开后选「不认识」，它会很快再出现"}</div>
       <button class="master" id="masterBtn" title="确定已经掌握的词不用再按间隔重复去背，${MASTER_DAYS} 天后抽查一次">这个词我已经掌握了，不用再背<kbd>M</kbd></button>
@@ -574,7 +619,7 @@ function renderQuiz(){
   if(quiz.idx>=quiz.items.length){
     box.innerHTML = `<div class="card done">
       <p class="section-label">${MODES[quiz.mode][0]} · 结果</p>
-      <div class="score">${quiz.score}<span style="font-size:28px;color:var(--muted)"> / ${quiz.items.length}</span></div>
+      <div class="score">${quiz.score}<span style="font-size:calc(28px*var(--fs));color:var(--muted)"> / ${quiz.items.length}</span></div>
       ${quiz.wrong.length ? `<div class="syn"><span class="lab">已加入复习</span>${quiz.wrong.map(w => `<button class="chip" data-detail="${esc(w)}">${esc(w)}</button>`).join("")}</div>` : quiz.hinted.length ? "" : `<p class="note" style="margin:0">全部答对。</p>`}
       ${quiz.hinted.length ? `<div class="syn"><span class="lab">看了提示</span>${quiz.hinted.map(w => `<button class="chip" data-detail="${esc(w)}">${esc(w)}</button>`).join("")}<span class="note">算答对，也放进了今天的复习</span></div>` : ""}
       <div class="row"><button class="btn" id="qAgain">再来 10 题</button><button class="btn alt" id="qBack">换个题型</button>${quiz.wrong.length || quiz.hinted.length ? '<button class="btn alt" data-goto="study">去复习这些词</button>' : ""}</div>
@@ -584,7 +629,7 @@ function renderQuiz(){
   const q = quiz.items[quiz.idx], o = q.o, A = "ABCD";
   let body = "";
   if(quiz.mode==="cn"){
-    body = `<div class="head" style="padding-top:4px"><span class="headword" style="font-size:44px">${esc(o.w)}</span><span class="pos">${esc(o.pos)}</span>${speakBtn(o.w)}</div>
+    body = `<div class="head" style="padding-top:4px"><span class="headword" style="font-size:calc(44px*var(--fs))">${esc(o.w)}</span><span class="pos">${esc(o.pos)}</span>${speakBtn(o.w)}</div>
       <div class="qprompt">选择正确的中文释义</div>`;
   }else if(quiz.mode==="syn"){
     body = `<div class="passage">${exHTML(o)}</div>
@@ -648,7 +693,7 @@ function openDetail(w){
   const c = store.cards[w], [s,t] = status(w);
   const due = c ? (c[3]<=today() ? "今天复习" : `${ivLabel(c[3]-today())}后复习`) : "还没学过";
   $("#sheet").innerHTML = `<div class="meta"><span class="chip ${s}">${t}</span><span>${esc(listName(o))}</span>${o.basic ? `<span class="chip">${BASIC[o.basic]}</span>` : ""}<span>${due}</span><button class="x" id="closeSheet" aria-label="关闭">×</button></div>
-    <div class="head" style="padding-top:0"><span class="headword" style="font-size:44px">${esc(o.w)}</span><span class="pos">${esc(o.pos)}</span>${speakBtn(o.w)}${partsHTML(o, true)}</div>
+    <div class="head" style="padding-top:0"><span class="headword" style="font-size:calc(44px*var(--fs))">${esc(o.w)}</span><span class="pos">${esc(o.pos)}</span>${speakBtn(o.w)}${partsHTML(o, true)}</div>
     ${phHTML(o)}${irrHTML(o)}
     ${backHTML(o)}
     ${wordStatsHTML(w)}
@@ -704,7 +749,7 @@ function renderPicker(){
   const sheet = $("#sheet"), scroll = sheet.scrollTop;
   const unseen = ws => ws.filter(o => !store.cards[o.w]).length;
   const total = selectedWords(), left = unseen(srcWords());
-  sheet.innerHTML = `<div class="meta"><b style="color:var(--ink);font-size:17px">本轮词库</b><button class="x" id="closeSheet" aria-label="关闭">×</button></div>
+  sheet.innerHTML = `<div class="meta"><b style="color:var(--ink);font-size:calc(17px*var(--fs))">本轮词库</b><button class="x" id="closeSheet" aria-label="关闭">×</button></div>
     <p class="note" style="margin:0">勾选这一轮要背的词表，可以多选，也可以整组勾选。一个都不选时，按${EXAM_NAME[exam()]}全部词库出新词。到期的复习词不受这里的选择影响，会照常出现。</p>
     <div class="row" style="margin:0"><button class="btn-ghost" data-open-lists>${custom.lists.length ? "管理我的词表 / 导入新词表" : "导入自己的词表（例如老师布置的单词）"}</button></div>
     ${visibleGroups().map(g => {
@@ -891,7 +936,7 @@ abandon, v. 放弃
 }
 function renderListsSheet(){
   const sheet = $("#sheet"), scroll = sheet.scrollTop;
-  sheet.innerHTML = `<div class="meta"><b style="color:var(--ink);font-size:17px">我的词表</b><button class="x" id="closeSheet" aria-label="关闭">×</button></div>
+  sheet.innerHTML = `<div class="meta"><b style="color:var(--ink);font-size:calc(17px*var(--fs))">我的词表</b><button class="x" id="closeSheet" aria-label="关闭">×</button></div>
     <p class="note" style="margin:0">把课程老师布置的单词导入进来，和内置词库一样用间隔重复来背，可以随机顺序。词表保存在这台电脑的浏览器里，会跟背词进度一起导出备份；想发给同学，用「分享链接」或「下载」。</p>
     ${wlMsg ? `<div class="fb ok">${esc(wlMsg)}</div>` : ""}
     ${listsRowsHTML()}
@@ -970,6 +1015,7 @@ function renderAnalysis(){
 let curTab = "study";
 function showTab(t){
   curTab = t;
+  if(t!=="study" && full) exitFull();
   $$("#view-vocab .tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab===t));
   ["study","quiz","bank","stats"].forEach(k => $("#pane-"+k).hidden = k!==t);
   if(t==="bank") renderBank();
@@ -998,6 +1044,8 @@ function init(){
   $("#pane-quiz").addEventListener("change", e => { if(e.target.id==="qQuick"){ store.settings.quickAnswer = e.target.checked; persist() } });
   $("#setBasic").addEventListener("change", e => { store.settings.skipBasic = e.target.value; persist(); buildQueue(); renderStats(); renderStudy() });
   document.addEventListener("keydown", onKey);
+  window.addEventListener("popstate", () => { if(full && !(history.state && history.state.studyFull)){ closeDetail(); setFull(false); renderStudy() } });
+  phoneMQ.addEventListener("change", () => { if(!full && curTab==="study") renderStudy() });
   buildQueue();
   renderSettings();
   renderStats();
@@ -1014,8 +1062,11 @@ function onClick(e){
   if(t.dataset.speak){ App.speak(t.dataset.speak); return }
   if(t.dataset.ai){ explain(t); return }
   if(t.dataset.tab){ showTab(t.dataset.tab); return }
-  if(t.id==="revealBtn"){ revealed = true; renderStudy(); return }
-  if(t.classList.contains("rate")){ rate(+t.dataset.g); return }
+  if(t.id==="sfStart"){ enterFull(); return }
+  if(t.id==="sfExit"){ exitFull(); return }
+  if(t.id==="revealBtn"){ reveal(); return }
+  if(t.classList.contains("rate")){ if(full && Date.now()-revealedAt<350) return;   // 打分按钮和「看答案」在同一位置，防止连点误评
+    rate(+t.dataset.g); return }
   if(t.dataset.more){ addMore(+t.dataset.more); return }
   if(t.dataset.goto){ closeDetail(); showTab(t.dataset.goto); return }
   if(t.dataset.mode){ quizMode = t.dataset.mode; $$(".mode").forEach(b => b.setAttribute("aria-pressed", b===t)); return }
@@ -1075,8 +1126,8 @@ function onKey(e){
   if(e.target.matches && e.target.matches("tr[data-detail]") && e.key==="Enter"){ openDetail(e.target.dataset.detail); return }
   const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName||"");
   if(e.ctrlKey || e.metaKey || e.altKey) return;
-  if(curTab==="study" && !typing && queue.length){
-    if(e.code==="Space" && !revealed){ e.preventDefault(); revealed = true; renderStudy(); return }
+  if(curTab==="study" && !typing && queue.length && studyActive()){
+    if(e.code==="Space" && !revealed){ e.preventDefault(); reveal(); return }
     if(revealed && /^[1-4]$/.test(e.key)){ rate(+e.key-1); return }
     if(e.key==="m" || e.key==="M"){ markMastered(queue[0], true); renderStudy(); return }
     if(e.key==="p" || e.key==="P"){ App.speak(queue[0]); return }
@@ -1142,6 +1193,7 @@ document.addEventListener("keydown", e => { const v = e.target.closest && e.targ
 
 App.routes.vocab = {
   init,
+  leave(){ setFull(false) },
   enter(){ buildQueueIfStale(); renderStats(); if(curTab==="study") renderStudy(); if(curTab==="bank") renderBank() }
 };
 let builtDay = today();

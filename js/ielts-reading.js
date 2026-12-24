@@ -111,7 +111,7 @@ function renderHome(){
 // 交卷后的原文里，词库单词可以点开查看（作答时不标出）
 function passageHTML(p, review){
   const txt = t => review && App.vocab ? App.vocab.linkify(t) : esc(t);
-  return `<div class="ptext ir-text"><h3 class="ptitle">${esc(p.title)}</h3>${review ? `<p class="note" style="font-family:var(--f-ui);font-size:13px">虚线标出的是词库单词，点击可以查看释义、加入背词；实线是你正在学的词。</p>` : ""}${p.paras.map(([k,t]) => `<p><b class="ir-par">${k}</b>${txt(t)}</p>`).join("")}</div>`;
+  return `<div class="ptext ir-text"><h3 class="ptitle">${esc(p.title)}</h3>${review ? `<p class="note" style="font-family:var(--f-ui);font-size:calc(13px*var(--fs))">虚线标出的是词库单词，点击可以查看释义、加入背词；实线是你正在学的词。</p>` : ""}${p.paras.map(([k,t]) => `<p><b class="ir-par">${k}</b>${txt(t)}</p>`).join("")}</div>`;
 }
 function render(){
   if(!S) return renderHome();

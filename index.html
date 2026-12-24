@@ -10,10 +10,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <meta name="color-scheme" content="light dark">
 <script>
-  // 在样式生效前套用保存的外观，避免深色模式下打开时先闪一下浅色
-  try{ var t = (JSON.parse(localStorage.getItem("toefl.settings.v1")) || {}).theme; if(t === "light" || t === "dark") document.documentElement.dataset.theme = t; }catch(e){}
+  // 在样式生效前套用保存的外观和字号，避免打开时先闪一下默认样式
+  try{ var s = JSON.parse(localStorage.getItem("toefl.settings.v1")) || {}, t = s.theme; if(s.fontSize === "s" || s.fontSize === "l") document.documentElement.dataset.fs = s.fontSize; if(t === "light" || t === "dark") document.documentElement.dataset.theme = t; }catch(e){}
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261116-ipa">
+<link rel="stylesheet" href="assets/style.css?v=20261224">
 </head>
 <body>
 <div class="boot" id="boot" role="status">
@@ -197,6 +197,7 @@
         <label class="field">界面颜色
           <select id="themeSel"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
         </label>
+        <div class="field">字体大小<div id="fsPick"></div></div>
       </section>
 
       <section class="panel">
@@ -255,7 +256,7 @@
 <script src="js/words-pos-1.js?v=20261027"></script>
 <script src="js/words-pos-2.js?v=20261027"></script>
 <script src="js/words-ielts.js?v=20261027"></script>
-<script src="js/core.js?v=20261105"></script>
+<script src="js/core.js?v=20261224"></script>
 <script src="js/wordlist-io.js?v=20261027"></script>
 <script src="js/words-ex-1.js?v=20261106"></script>
 <script src="js/words-ex-2.js?v=20261106"></script>
@@ -400,33 +401,33 @@
 <script src="js/lexicon-review-090.js?v=20261127"></script>
 <script src="js/lexicon-review-091.js?v=20261128"></script>
 <script src="js/pronunciation.js?v=20261117-b016"></script>
-<script src="js/vocab.js?v=20261128-b091"></script>
+<script src="js/vocab.js?v=20261224"></script>
 <script src="js/recorder.js?v=20261028"></script>
 <script src="js/tts.js?v=20261029"></script>
 <script src="js/ielts-qs.js?v=20261101"></script>
 <script src="js/speaking-data.js?v=20261027"></script>
-<script src="js/speaking.js?v=20261103"></script>
+<script src="js/speaking.js?v=20261224"></script>
 <script src="js/ielts-speaking-data.js?v=20261028"></script>
-<script src="js/ielts-speaking.js?v=20261029"></script>
+<script src="js/ielts-speaking.js?v=20261224"></script>
 <script src="js/ielts-reading-data.js?v=20261029"></script>
-<script src="js/ielts-reading.js?v=20261104"></script>
+<script src="js/ielts-reading.js?v=20261224"></script>
 <script src="js/ielts-listening-data.js?v=20261029"></script>
 <script src="js/ielts-listening.js?v=20261104"></script>
 <script src="js/ielts-writing-data.js?v=20261030d"></script>
 <script src="js/ielts-writing.js?v=20261104"></script>
 <script src="js/ielts-exam.js?v=20261105"></script>
-<script src="js/cambridge.js?v=20261105b"></script>
+<script src="js/cambridge.js?v=20261224"></script>
 <script src="js/reading-data.js?v=20261027"></script>
-<script src="js/reading.js?v=20261109"></script>
+<script src="js/reading.js?v=20261224"></script>
 <script src="js/listening-data.js?v=20261027"></script>
-<script src="js/listening.js?v=20261103"></script>
+<script src="js/listening.js?v=20261224"></script>
 <script src="js/writing-data.js?v=20261027"></script>
 <script src="js/sentence-gen.js?v=20261109"></script>
-<script src="js/writing.js?v=20261108"></script>
-<script src="js/toefl-exam.js?v=20261103b"></script>
+<script src="js/writing.js?v=20261224"></script>
+<script src="js/toefl-exam.js?v=20261224"></script>
 <script src="js/guide.js?v=20261030"></script>
-<script src="js/settings.js?v=20261106"></script>
-<script src="js/beta.js?v=20261105"></script>
+<script src="js/settings.js?v=20261224"></script>
+<script src="js/beta.js?v=20261224"></script>
 <script>App.start();</script>
 </body>
 </html>

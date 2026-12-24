@@ -320,7 +320,7 @@ function renderResult(){
     <div class="meta"><span class="chip done">模拟完成</span><span>阅读 · 两个模块</span></div>
     ${S.timeUp ? `<div class="fb no">第二模块时间到，已自动交卷。</div>` : ""}
     <div class="row" style="align-items:baseline;gap:16px">
-      <div class="score">${Math.round(all[0]/all[1]*100)}<span style="font-size:24px;color:var(--muted)">%</span></div>
+      <div class="score">${Math.round(all[0]/all[1]*100)}<span style="font-size:calc(24px*var(--fs));color:var(--muted)">%</span></div>
       <div class="note">共答对 ${all[0]} / ${all[1]}。第二模块难度：<b>${LEVEL[S.level2][0]}</b>${S.level2===3 ? "（第一模块表现好，进入了较难的模块，正式考试中这部分题目分值更高）" : "（第一模块正确率不到六成，进入了较简单的模块）"}。官方的分数换算没有公开，这里只给正确率。</div>
     </div>
     <div class="tablewrap"><table><thead><tr><th>题型</th><th>答对</th><th>正确率</th></tr></thead><tbody>

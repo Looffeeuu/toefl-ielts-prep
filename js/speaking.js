@@ -137,7 +137,7 @@ function renderIntro(task, id){
     <div class="meta"><span class="chip learn">${task==="repeat" ? "听后复述" : "模拟面试"}</span><span>${esc(set.en)}</span><button class="btn alt" data-home style="margin-left:auto">返回</button></div>
     <div class="phase">
       <div class="page-title">${esc(set.name)}</div>
-      <p class="question" style="font-size:19px">${esc(set.intro)}</p>
+      <p class="question" style="font-size:calc(19px*var(--fs))">${esc(set.intro)}</p>
       <p class="note" style="max-width:52ch;margin:0">${rules}</p>
       <div class="level"><i></i></div>
       <div class="note">戴上耳机效果更好，可以避免题目声音被录进去。</div>
@@ -203,7 +203,7 @@ async function runRepeat(tok){
 async function runInterview(tok){
   S.idx = 0;
   view(`<div class="stage">${stageHead()}<div class="phase"><div class="interviewer"><div class="avatar">R</div><div><b>Researcher</b><div class="note">${esc(S.set.en)}</div></div></div>
-    <p class="question" style="font-size:19px">${esc(S.set.intro)}</p></div></div>`);
+    <p class="question" style="font-size:calc(19px*var(--fs))">${esc(S.set.intro)}</p></div></div>`);
   await App.speak(S.set.intro); if(tok!==token) return;
   await sleep(500);
   for(let i=0;i<S.set.items.length;i++){
@@ -215,7 +215,7 @@ async function runInterview(tok){
     view(`<div class="stage">${stageHead()}<div class="phase">${qText}<div class="label">采访者正在提问…</div></div></div>`);
     await App.speak(item.q); if(tok!==token) return;
     await sleep(250); await App.beep(); if(tok!==token) return;
-    const r = await record(INTERVIEW_SECONDS, phaseRecord(INTERVIEW_SECONDS, data.settings.showText ? `<p class="question" style="font-size:19px">${esc(item.q)}</p>` : ""));
+    const r = await record(INTERVIEW_SECONDS, phaseRecord(INTERVIEW_SECONDS, data.settings.showText ? `<p class="question" style="font-size:calc(19px*var(--fs))">${esc(item.q)}</p>` : ""));
     if(tok!==token) return;
     S.results.push(Object.assign(r, { q:item.q, hint:item.hint }));
     await sleep(600);
@@ -257,7 +257,7 @@ function renderReview(){
     const scored = S.results.filter(r => r.pct!=null);
     const avg = scored.length ? Math.round(scored.reduce((a,r) => a+r.pct, 0)/scored.length) : null;
     body = `<div class="row" style="align-items:baseline;gap:14px">
-        <div class="score">${avg==null ? "—" : avg}<span style="font-size:24px;color:var(--muted)">${avg==null ? "" : "%"}</span></div>
+        <div class="score">${avg==null ? "—" : avg}<span style="font-size:calc(24px*var(--fs));color:var(--muted)">${avg==null ? "" : "%"}</span></div>
         <div class="note">${avg==null ? "没有拿到识别文字，请听自己的录音，对照原句给每一句自评。" : `7 句平均复述完整度。红色波浪线是没有识别到的词，可能是漏说，也可能是发音不够清楚。`}</div>
       </div>
       ${S.results.map((r,i) => {

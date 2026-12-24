@@ -233,7 +233,7 @@ function finishSet(timeUp){
   view(`<div class="stage">
     <div class="meta"><span class="chip done">组句完成</span><span>${esc(S.set.name)}</span><span class="left">用时 ${fmt(Math.round((Date.now()-S.started)/1000))}</span></div>
     ${timeUp ? `<div class="fb no">时间到，未完成的题按错误计。</div>` : ""}
-    <div class="row" style="align-items:baseline;gap:14px"><div class="score">${score}<span style="font-size:24px;color:var(--muted)"> / ${S.set.list.length}</span></div><div class="note">${gen ? "例句组句由程序自动切块。错题里的生词可以点「查看」打开词条，加入今天的复习。" : "组句每题全对才得分。错题看一下语法提示，常见考点是间接疑问句的语序和助动词后接原形。"}</div></div>
+    <div class="row" style="align-items:baseline;gap:14px"><div class="score">${score}<span style="font-size:calc(24px*var(--fs));color:var(--muted)"> / ${S.set.list.length}</span></div><div class="note">${gen ? "例句组句由程序自动切块。错题里的生词可以点「查看」打开词条，加入今天的复习。" : "组句每题全对才得分。错题看一下语法提示，常见考点是间接疑问句的语序和助动词后接原形。"}</div></div>
     <div class="review">${S.set.list.map((it,i) => { const r = S.results[i];
       return `<div class="ritem"><div class="meta"><span>第 ${i+1} 题</span><span class="chip ${r && r.ok ? "done" : "bad"}">${r ? (r.ok ? (r.self ? "算对" : "正确") : "错误") : "未作答"}</span>${tagChip(it)}${it.gen ? `<button class="btn-ghost" data-wword="${esc(it.w)}">查看 ${esc(it.w)}</button>` : ""}</div>
         ${it.gen ? "" : `<div class="note">A：${esc(it.ctx)}</div>`}
@@ -250,7 +250,7 @@ function promptHTML(kind, it){
     <div class="ptext"><p>${esc(it.scenario)}</p><p><b>In your email, do the following:</b></p>
     <ul class="wbul">${it.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul>
     <p class="note">Write as much as you can and in complete sentences.</p></div></div>`;
-  return `<div class="ptext"><p class="note" style="font-family:var(--f-ui);font-size:14px">Your professor is teaching a class on ${esc(it.topic.toLowerCase())}. Write a post responding to the professor's question. In your response, you should express and support your opinion and make a contribution to the discussion in your own words. An effective response will contain at least 100 words.</p></div>
+  return `<div class="ptext"><p class="note" style="font-family:var(--f-ui);font-size:calc(14px*var(--fs))">Your professor is teaching a class on ${esc(it.topic.toLowerCase())}. Write a post responding to the professor's question. In your response, you should express and support your opinion and make a contribution to the discussion in your own words. An effective response will contain at least 100 words.</p></div>
     <div class="post prof"><div class="who">${esc(it.professor.name)}</div><p>${esc(it.professor.post)}</p></div>
     ${it.students.map(s => `<div class="post"><div class="who">${esc(s.name)}</div><p>${esc(s.post)}</p></div>`).join("")}`;
 }

@@ -113,7 +113,7 @@ function resultHTML(){
   const wrong = r.ok.map((ok,i) => ok===false ? i : -1).filter(i => i>=0);
   return `<div class="xm ix">${bar()}
     <main class="ix-body"><div class="ix-scroll"><div class="cb-sheet">
-      <div class="row" style="align-items:baseline;gap:16px"><div class="score">${r.c}<span style="font-size:24px;color:var(--muted)"> / ${counted}</span></div>
+      <div class="row" style="align-items:baseline;gap:16px"><div class="score">${r.c}<span style="font-size:calc(24px*var(--fs));color:var(--muted)"> / ${counted}</span></div>
         <div class="note">${counted<N ? `有 ${N-counted} 题没录答案，没有计分。` : ""}按参考分数线：<b>${counted===N ? bandText(C.s, r.c) : "录全 40 题答案后才能换算"}</b>。用时 ${r.mins} 分钟${r.overtime ? "（超时）" : ""}。</div></div>
       ${Object.keys(byType).length ? `<div class="cb-types">${Object.entries(byType).map(([ty,[c,n]]) => { const p = Math.round(c/n*100), col = p>=80 ? "var(--good)" : p>=60 ? "var(--warn)" : "var(--bad)"; return `<div class="tstat wide"><span>${types[ty]}</span><div class="bar"><i style="width:${p}%;background:${col}"></i></div><b>${c}/${n}</b></div>` }).join("")}</div>` : ""}
       ${wrong.length ? `<p class="section-label" style="margin:0">错题（选一个错因，会汇总到「真题」首页）</p>` : `<div class="fb ok">全部答对。</div>`}

@@ -355,7 +355,7 @@ function renderResult(){
   view(`<div class="stage">
     <div class="meta"><span class="chip done">${mock ? "模拟完成" : "本套完成"}</span><span>听力${mock ? " · 两个模块" : ""}</span></div>
     <div class="row" style="align-items:baseline;gap:16px">
-      <div class="score">${Math.round(all[0]/all[1]*100)}<span style="font-size:24px;color:var(--muted)">%</span></div>
+      <div class="score">${Math.round(all[0]/all[1]*100)}<span style="font-size:calc(24px*var(--fs));color:var(--muted)">%</span></div>
       <div class="note">${desc}</div>
     </div>
     ${mock ? `<div class="tablewrap"><table><thead><tr><th>题型</th><th>答对</th><th>正确率</th></tr></thead><tbody>
